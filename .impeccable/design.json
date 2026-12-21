@@ -1,0 +1,469 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T06:00:00.000Z",
+  "title": "Design System: CineRadar",
+  "extensions": {
+    "colorMeta": {
+      "marquee-gold": {
+        "role": "primary",
+        "displayName": "Marquee Gold",
+        "canonical": "oklch(77.5% 0.133 74.1)",
+        "tonalRamp": [
+          "oklch(15% 0.0419 74.1)",
+          "oklch(25% 0.0793 74.1)",
+          "oklch(36% 0.1091 74.1)",
+          "oklch(48% 0.1281 74.1)",
+          "oklch(61% 0.1325 74.1)",
+          "oklch(74% 0.1204 74.1)",
+          "oklch(85% 0.0971 74.1)",
+          "oklch(95% 0.0656 74.1)"
+        ]
+      },
+      "marquee-gold-hover": {
+        "role": "primary",
+        "displayName": "Lit Marquee Gold",
+        "canonical": "oklch(82.5% 0.1207 76.6)",
+        "tonalRamp": [
+          "oklch(15% 0.038 76.6)",
+          "oklch(25% 0.072 76.6)",
+          "oklch(36% 0.099 76.6)",
+          "oklch(48% 0.1162 76.6)",
+          "oklch(61% 0.1203 76.6)",
+          "oklch(74% 0.1092 76.6)",
+          "oklch(85% 0.0881 76.6)",
+          "oklch(95% 0.0595 76.6)"
+        ]
+      },
+      "marquee-gold-ink": {
+        "role": "primary",
+        "displayName": "Marquee Gold Ink",
+        "canonical": "oklch(17% 0.0142 343.5)",
+        "tonalRamp": [
+          "oklch(15% 0.0045 343.5)",
+          "oklch(25% 0.0085 343.5)",
+          "oklch(36% 0.0117 343.5)",
+          "oklch(48% 0.0137 343.5)",
+          "oklch(61% 0.0142 343.5)",
+          "oklch(74% 0.0129 343.5)",
+          "oklch(85% 0.0104 343.5)",
+          "oklch(95% 0.007 343.5)"
+        ]
+      },
+      "marquee-gold-soft": {
+        "role": "primary",
+        "displayName": "Marquee Gold Wash",
+        "canonical": "oklch(77.5% 0.133 74.1 / 0.15)",
+        "tonalRamp": [
+          "oklch(15% 0.0419 74.1)",
+          "oklch(25% 0.0793 74.1)",
+          "oklch(36% 0.1091 74.1)",
+          "oklch(48% 0.1281 74.1)",
+          "oklch(61% 0.1325 74.1)",
+          "oklch(74% 0.1204 74.1)",
+          "oklch(85% 0.0971 74.1)",
+          "oklch(95% 0.0656 74.1)"
+        ]
+      },
+      "marquee-gold-border": {
+        "role": "primary",
+        "displayName": "Marquee Gold Hairline",
+        "canonical": "oklch(77.5% 0.133 74.1 / 0.42)",
+        "tonalRamp": [
+          "oklch(15% 0.0419 74.1)",
+          "oklch(25% 0.0793 74.1)",
+          "oklch(36% 0.1091 74.1)",
+          "oklch(48% 0.1281 74.1)",
+          "oklch(61% 0.1325 74.1)",
+          "oklch(74% 0.1204 74.1)",
+          "oklch(85% 0.0971 74.1)",
+          "oklch(95% 0.0656 74.1)"
+        ]
+      },
+      "oxblood-canvas": {
+        "role": "neutral",
+        "displayName": "Oxblood Canvas",
+        "canonical": "oklch(17% 0.0142 343.5)",
+        "tonalRamp": [
+          "oklch(15% 0.0045 343.5)",
+          "oklch(25% 0.0085 343.5)",
+          "oklch(36% 0.0117 343.5)",
+          "oklch(48% 0.0137 343.5)",
+          "oklch(61% 0.0142 343.5)",
+          "oklch(74% 0.0129 343.5)",
+          "oklch(85% 0.0104 343.5)",
+          "oklch(95% 0.007 343.5)"
+        ]
+      },
+      "dark-currant-card": {
+        "role": "neutral",
+        "displayName": "Dark Currant Card",
+        "canonical": "oklch(19.2% 0.0176 344.5)",
+        "tonalRamp": [
+          "oklch(15% 0.0056 344.5)",
+          "oklch(25% 0.0105 344.5)",
+          "oklch(36% 0.0145 344.5)",
+          "oklch(48% 0.017 344.5)",
+          "oklch(61% 0.0176 344.5)",
+          "oklch(74% 0.016 344.5)",
+          "oklch(85% 0.0129 344.5)",
+          "oklch(95% 0.0087 344.5)"
+        ]
+      },
+      "plum-surface": {
+        "role": "neutral",
+        "displayName": "Plum Surface",
+        "canonical": "oklch(21.1% 0.0246 345.9)",
+        "tonalRamp": [
+          "oklch(15% 0.0078 345.9)",
+          "oklch(25% 0.0147 345.9)",
+          "oklch(36% 0.0202 345.9)",
+          "oklch(48% 0.0237 345.9)",
+          "oklch(61% 0.0246 345.9)",
+          "oklch(74% 0.0223 345.9)",
+          "oklch(85% 0.018 345.9)",
+          "oklch(95% 0.0122 345.9)"
+        ]
+      },
+      "damson-elevated": {
+        "role": "neutral",
+        "displayName": "Damson Elevated",
+        "canonical": "oklch(24.8% 0.0308 346.6)",
+        "tonalRamp": [
+          "oklch(15% 0.0097 346.6)",
+          "oklch(25% 0.0184 346.6)",
+          "oklch(36% 0.0253 346.6)",
+          "oklch(48% 0.0297 346.6)",
+          "oklch(61% 0.0307 346.6)",
+          "oklch(74% 0.0279 346.6)",
+          "oklch(85% 0.0225 346.6)",
+          "oklch(95% 0.0152 346.6)"
+        ]
+      },
+      "wine-active": {
+        "role": "neutral",
+        "displayName": "Wine Active",
+        "canonical": "oklch(27.1% 0.0336 346.7)",
+        "tonalRamp": [
+          "oklch(15% 0.0106 346.7)",
+          "oklch(25% 0.0201 346.7)",
+          "oklch(36% 0.0276 346.7)",
+          "oklch(48% 0.0324 346.7)",
+          "oklch(61% 0.0335 346.7)",
+          "oklch(74% 0.0304 346.7)",
+          "oklch(85% 0.0246 346.7)",
+          "oklch(95% 0.0166 346.7)"
+        ]
+      },
+      "warm-chalk": {
+        "role": "neutral",
+        "displayName": "Warm Chalk",
+        "canonical": "oklch(95.4% 0.0136 78.3)",
+        "tonalRamp": [
+          "oklch(15% 0.0043 78.3)",
+          "oklch(25% 0.0081 78.3)",
+          "oklch(36% 0.0112 78.3)",
+          "oklch(48% 0.0131 78.3)",
+          "oklch(61% 0.0136 78.3)",
+          "oklch(74% 0.0123 78.3)",
+          "oklch(85% 0.0099 78.3)",
+          "oklch(95% 0.0067 78.3)"
+        ]
+      },
+      "muted-mauve": {
+        "role": "neutral",
+        "displayName": "Muted Mauve",
+        "canonical": "oklch(81.4% 0.0167 347.7)",
+        "tonalRamp": [
+          "oklch(15% 0.0053 347.7)",
+          "oklch(25% 0.01 347.7)",
+          "oklch(36% 0.0137 347.7)",
+          "oklch(48% 0.0161 347.7)",
+          "oklch(61% 0.0167 347.7)",
+          "oklch(74% 0.0151 347.7)",
+          "oklch(85% 0.0122 347.7)",
+          "oklch(95% 0.0082 347.7)"
+        ]
+      },
+      "dusty-slate": {
+        "role": "neutral",
+        "displayName": "Dusty Slate",
+        "canonical": "oklch(69% 0.023 347.6)",
+        "tonalRamp": [
+          "oklch(15% 0.0072 347.6)",
+          "oklch(25% 0.0137 347.6)",
+          "oklch(36% 0.0189 347.6)",
+          "oklch(48% 0.0221 347.6)",
+          "oklch(61% 0.0229 347.6)",
+          "oklch(74% 0.0208 347.6)",
+          "oklch(85% 0.0168 347.6)",
+          "oklch(95% 0.0113 347.6)"
+        ]
+      },
+      "border-subtle": {
+        "role": "neutral",
+        "displayName": "Chalk Hairline",
+        "canonical": "oklch(95.4% 0.0136 78.3 / 0.1)",
+        "tonalRamp": [
+          "oklch(15% 0.0043 78.3)",
+          "oklch(25% 0.0081 78.3)",
+          "oklch(36% 0.0112 78.3)",
+          "oklch(48% 0.0131 78.3)",
+          "oklch(61% 0.0136 78.3)",
+          "oklch(74% 0.0123 78.3)",
+          "oklch(85% 0.0099 78.3)",
+          "oklch(95% 0.0067 78.3)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Chalk Rule",
+        "canonical": "oklch(95.4% 0.0136 78.3 / 0.2)",
+        "tonalRamp": [
+          "oklch(15% 0.0043 78.3)",
+          "oklch(25% 0.0081 78.3)",
+          "oklch(36% 0.0112 78.3)",
+          "oklch(48% 0.0131 78.3)",
+          "oklch(61% 0.0136 78.3)",
+          "oklch(74% 0.0123 78.3)",
+          "oklch(85% 0.0099 78.3)",
+          "oklch(95% 0.0067 78.3)"
+        ]
+      },
+      "signal-coral": {
+        "role": "secondary",
+        "displayName": "Signal Coral",
+        "canonical": "oklch(69.5% 0.161 22.2)",
+        "tonalRamp": [
+          "oklch(15% 0.0507 22.2)",
+          "oklch(25% 0.096 22.2)",
+          "oklch(36% 0.1321 22.2)",
+          "oklch(48% 0.155 22.2)",
+          "oklch(61% 0.1604 22.2)",
+          "oklch(74% 0.1457 22.2)",
+          "oklch(85% 0.1175 22.2)",
+          "oklch(95% 0.0794 22.2)"
+        ]
+      },
+      "signal-coral-surface": {
+        "role": "secondary",
+        "displayName": "Signal Coral Wash",
+        "canonical": "oklch(69.5% 0.161 22.2 / 0.12)",
+        "tonalRamp": [
+          "oklch(15% 0.0507 22.2)",
+          "oklch(25% 0.096 22.2)",
+          "oklch(36% 0.1321 22.2)",
+          "oklch(48% 0.155 22.2)",
+          "oklch(61% 0.1604 22.2)",
+          "oklch(74% 0.1457 22.2)",
+          "oklch(85% 0.1175 22.2)",
+          "oklch(95% 0.0794 22.2)"
+        ]
+      },
+      "signal-coral-border": {
+        "role": "secondary",
+        "displayName": "Signal Coral Hairline",
+        "canonical": "oklch(69.5% 0.161 22.2 / 0.34)",
+        "tonalRamp": [
+          "oklch(15% 0.0507 22.2)",
+          "oklch(25% 0.096 22.2)",
+          "oklch(36% 0.1321 22.2)",
+          "oklch(48% 0.155 22.2)",
+          "oklch(61% 0.1604 22.2)",
+          "oklch(74% 0.1457 22.2)",
+          "oklch(85% 0.1175 22.2)",
+          "oklch(95% 0.0794 22.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Quick View movie title inside the native dialog."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Primary view headings for Search Results and Favorites."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Discovery row section titles and empty-state headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default document copy and Quick View overview prose capped at 65ch."
+      },
+      "ui": {
+        "displayName": "UI Control",
+        "purpose": "Buttons, navigation tabs, search input, filter selects, and card titles."
+      },
+      "label": {
+        "displayName": "Slate Label",
+        "purpose": "Uppercase field labels inside the program slate, Quick View ledger, and cast block."
+      },
+      "caption": {
+        "displayName": "Caption / Meta",
+        "purpose": "Release years, rating pills, and genre chips with tabular numerals where numeric."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay",
+        "value": "0 24px 60px rgba(8, 4, 7, 0.72)",
+        "purpose": "Single modal shadow elevating the native Quick View dialog above the catalog backdrop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-fast",
+        "value": "160ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Color, border, background, and subtle 2px poster lift transitions across interactive controls."
+      },
+      {
+        "name": "dialog-transition",
+        "value": "220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Top-layer Quick View entry and exit animation (opacity and translateY(10px) scale(0.98)) with allow-discrete fallback and 0.1s reduced-motion override."
+      },
+      {
+        "name": "backdrop-fade",
+        "value": "220ms ease-out",
+        "purpose": "Fades the native dialog backdrop between transparent and rgba(12, 7, 10, 0.8)."
+      },
+      {
+        "name": "skeleton-shimmer",
+        "value": "1.4s ease-in-out infinite",
+        "purpose": "Horizontal Warm Chalk sheen across loading poster and slate skeletons when reduced motion is not requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "680px"
+      },
+      {
+        "name": "md",
+        "value": "960px"
+      },
+      {
+        "name": "lg",
+        "value": "1120px"
+      },
+      {
+        "name": "xl",
+        "value": "1400px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-emphasis Marquee Gold action used for Buscar, Ver vista rápida, Ver tráiler, and Explorar catálogo.",
+      "html": "<div class=\"ds-btn-row\"><button type=\"button\" class=\"ds-btn-primary\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"none\" aria-hidden=\"true\"><path d=\"M7 5.2v13.6a.8.8 0 0 0 1.22.68l10.8-6.8a.8.8 0 0 0 0-1.36l-10.8-6.8A.8.8 0 0 0 7 5.2z\"/></svg><span>Ver vista rápida</span></button><button type=\"button\" class=\"ds-btn-primary\" disabled>Cargando</button></div>",
+      "css": ".ds-btn-row { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; } .ds-btn-primary { height: 40px; padding: 0 15px; border: 1px solid transparent; border-radius: var(--radius-sm, 6px); background-color: var(--accent, #e8a849); color: var(--accent-ink, #140d11); font-family: \"Source Sans 3\", system-ui, sans-serif; font-size: 0.9375rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; cursor: pointer; transition: background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn-primary:hover:not(:disabled) { background-color: var(--accent-hover, #f2bb66); } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #e8a849); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Damson Elevated utility button for secondary actions like Mostrar Filtros, Limpiar Filtros, Volver al Inicio, and Ver en IMDb.",
+      "html": "<div class=\"ds-btn-row\"><button type=\"button\" class=\"ds-btn-secondary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/></svg><span>Mostrar Filtros</span></button><button type=\"button\" class=\"ds-btn-secondary ds-is-active\"><span>Filtros activos</span><span class=\"ds-filter-badge\">2</span></button><button type=\"button\" class=\"ds-btn-secondary\" disabled>Deshabilitado</button></div>",
+      "css": ".ds-btn-row { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; } .ds-btn-secondary { height: 40px; padding: 0 15px; border: 1px solid var(--border-strong, rgba(245, 239, 230, 0.20)); border-radius: var(--radius-sm, 6px); background-color: var(--bg-elevated, #2c1b24); color: var(--text-primary, #f5efe6); font-family: \"Source Sans 3\", system-ui, sans-serif; font-size: 0.9375rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; cursor: pointer; transition: background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), color 160ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-btn-secondary:hover:not(:disabled) { border-color: rgba(245, 239, 230, 0.32); background-color: var(--bg-active, #33202a); } .ds-btn-secondary.ds-is-active { border-color: var(--accent-border, rgba(232, 168, 73, 0.42)); background-color: var(--accent-soft, rgba(232, 168, 73, 0.15)); color: var(--accent, #e8a849); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--accent, #e8a849); outline-offset: 2px; } .ds-btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; } .ds-filter-badge { min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; display: inline-grid; place-items: center; background-color: var(--accent, #e8a849); color: var(--accent-ink, #140d11); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Debounced catalog search field on Oxblood Canvas with inline 1.75px stroke search icon.",
+      "html": "<div class=\"ds-search-wrap\"><svg class=\"ds-search-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input type=\"text\" class=\"ds-search-input\" placeholder=\"Escribí una película\" aria-label=\"Buscar película por título\" /></div>",
+      "css": ".ds-search-wrap { position: relative; width: 100%; max-width: 340px; } .ds-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted, #a7969e); pointer-events: none; } .ds-search-input { width: 100%; height: 40px; padding: 0 12px 0 38px; border-radius: var(--radius-sm, 6px); border: 1px solid var(--border-strong, rgba(245, 239, 230, 0.20)); background-color: var(--bg-canvas, #140d11); color: var(--text-primary, #f5efe6); font-family: \"Source Sans 3\", system-ui, sans-serif; font-size: 0.9375rem; caret-color: var(--accent, #e8a849); transition: border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-search-input::placeholder { color: var(--text-muted, #a7969e); } .ds-search-input:hover:not(:disabled) { border-color: rgba(245, 239, 230, 0.30); } .ds-search-input:focus { outline: none; border-color: var(--accent, #e8a849); } .ds-search-input:focus-visible { outline: 2px solid var(--accent, #e8a849); outline-offset: 0; } .ds-search-input:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Navigation Tab",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Header view switcher between Explorar and Favoritos with live tabular count pill.",
+      "html": "<nav class=\"ds-nav-tabs\" aria-label=\"Navegación principal\"><button type=\"button\" class=\"ds-nav-tab ds-is-active\" aria-current=\"page\">Explorar</button><button type=\"button\" class=\"ds-nav-tab\"><span>Favoritos</span><span class=\"ds-nav-count\">4</span></button><button type=\"button\" class=\"ds-nav-tab\" disabled>Próximamente</button></nav>",
+      "css": ".ds-nav-tabs { display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; background-color: var(--bg-surface, #21141b); border-radius: var(--radius-md, 8px); border: 1px solid var(--border-subtle, rgba(245, 239, 230, 0.10)); } .ds-nav-tab { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border: 1px solid transparent; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--text-secondary, #cbbec4); font-family: \"Source Sans 3\", system-ui, sans-serif; font-size: 0.9375rem; font-weight: 500; cursor: pointer; white-space: nowrap; transition: color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-nav-tab:hover:not(:disabled) { color: var(--text-primary, #f5efe6); background-color: rgba(245, 239, 230, 0.05); } .ds-nav-tab.ds-is-active { color: var(--text-primary, #f5efe6); background-color: var(--bg-active, #33202a); border-color: var(--accent-border, rgba(232, 168, 73, 0.42)); } .ds-nav-tab:focus-visible { outline: 2px solid var(--accent, #e8a849); outline-offset: 2px; } .ds-nav-tab:disabled { color: var(--text-muted, #a7969e); opacity: 0.4; cursor: not-allowed; } .ds-nav-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; background-color: var(--accent-soft, rgba(232, 168, 73, 0.15)); color: var(--accent, #e8a849); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Movie Card",
+      "kind": "card",
+      "refersTo": "movie-card-media",
+      "description": "Strict 2:3 poster card with tabular rating badge, favorite toggle button, and two-line clamped title.",
+      "html": "<article class=\"ds-movie-card\"><div class=\"ds-movie-card-media\"><button type=\"button\" class=\"ds-movie-trigger\" aria-label=\"Ver detalles de El Padrino, 1972, calificación 8.7\"><span class=\"ds-poster-art\" aria-hidden=\"true\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4M3 12h18\"/></svg><span>2:3 póster</span></span><span class=\"ds-rating-pill\" aria-hidden=\"true\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3.2 14.7 8.7l6.1.9-4.4 4.3 1 6.1-5.4-2.8-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3.2z\"/></svg><span>8.7</span></span></button><button type=\"button\" class=\"ds-fav-btn ds-is-active\" aria-pressed=\"true\" aria-label=\"Quitar de favoritos\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3.2 14.7 8.7l6.1.9-4.4 4.3 1 6.1-5.4-2.8-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3.2z\"/></svg></button></div><div class=\"ds-movie-meta\"><button type=\"button\" class=\"ds-movie-title\">El Padrino</button><span class=\"ds-movie-year\">1972</span></div></article>",
+      "css": ".ds-movie-card { display: flex; flex-direction: column; gap: 10px; width: 176px; font-family: \"Source Sans 3\", system-ui, sans-serif; } .ds-movie-card-media { position: relative; border-radius: var(--radius-md, 8px); overflow: hidden; background-color: var(--bg-card, #1a1116); border: 1px solid var(--border-subtle, rgba(245, 239, 230, 0.10)); transition: border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-movie-card:hover .ds-movie-card-media { border-color: var(--accent, #e8a849); transform: translateY(-2px); } .ds-movie-trigger { display: block; width: 100%; aspect-ratio: 2 / 3; padding: 0; border: 0; background: transparent; cursor: pointer; position: relative; } .ds-movie-trigger:focus-visible { outline: 2px solid var(--accent, #e8a849); outline-offset: -2px; border-radius: var(--radius-md, 8px); } .ds-poster-art { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(160deg, var(--bg-elevated, #2c1b24) 0%, var(--bg-card, #1a1116) 100%); color: var(--text-muted, #a7969e); font-size: 0.8125rem; } .ds-rating-pill { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 4px; background-color: rgba(20, 13, 17, 0.9); border: 1px solid rgba(245, 239, 230, 0.14); color: var(--accent, #e8a849); font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-fav-btn { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: var(--radius-sm, 6px); border: 1px solid rgba(245, 239, 230, 0.2); background-color: rgba(20, 13, 17, 0.86); color: var(--text-secondary, #cbbec4); display: grid; place-items: center; cursor: pointer; transition: color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-fav-btn:hover { color: var(--text-primary, #f5efe6); border-color: rgba(245, 239, 230, 0.38); } .ds-fav-btn.ds-is-active { color: var(--accent, #e8a849); border-color: var(--accent, #e8a849); background-color: rgba(20, 13, 17, 0.94); } .ds-fav-btn:focus-visible { outline: 2px solid var(--accent, #e8a849); outline-offset: 2px; } .ds-movie-meta { display: flex; flex-direction: column; gap: 2px; } .ds-movie-title { padding: 0; border: 0; background: transparent; color: var(--text-primary, #f5efe6); font-size: 0.9375rem; font-weight: 600; line-height: 1.3; text-align: left; cursor: pointer; transition: color 160ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-movie-title:hover { color: var(--accent, #e8a849); } .ds-movie-title:focus-visible { outline: 2px solid var(--accent, #e8a849); outline-offset: 2px; border-radius: 3px; } .ds-movie-year { font-size: 0.8125rem; color: var(--text-muted, #a7969e); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Segmented Program Slate",
+      "kind": "custom",
+      "refersTo": "program-slate",
+      "description": "Signature hairline-divided schedule bar highlighting the #1 trending film beneath the first catalog row.",
+      "html": "<aside class=\"ds-program-slate\" aria-label=\"Función destacada\"><div class=\"ds-program-seg\"><span class=\"ds-program-label\">Función destacada</span><strong class=\"ds-program-value ds-program-ellipsis\">Duna: Parte Dos</strong></div><div class=\"ds-program-seg ds-program-accent\"><span class=\"ds-program-label\">Calificación</span><strong class=\"ds-program-value\">8.2 / 10</strong></div><div class=\"ds-program-seg\"><span class=\"ds-program-label\">Estreno</span><strong class=\"ds-program-value\">2024</strong></div><div class=\"ds-program-seg\"><span class=\"ds-program-label\">Duración</span><strong class=\"ds-program-value\">2h 46m</strong></div><div class=\"ds-program-seg\"><span class=\"ds-program-label\">Géneros</span><strong class=\"ds-program-value ds-program-ellipsis\">Ciencia ficción · Aventura</strong></div><div class=\"ds-program-cta\"><button type=\"button\" class=\"ds-slate-btn\">Ver vista rápida</button></div></aside>",
+      "css": ".ds-program-slate { background-color: var(--bg-surface, #21141b); border: 1px solid var(--accent-border, rgba(232, 168, 73, 0.42)); border-radius: var(--radius-lg, 12px); display: grid; grid-template-columns: minmax(150px, 1.4fr) repeat(4, minmax(84px, 1fr)) auto; align-items: stretch; overflow: hidden; font-family: \"Source Sans 3\", system-ui, sans-serif; } .ds-program-seg { padding: 15px 16px; border-right: 1px solid var(--border-subtle, rgba(245, 239, 230, 0.10)); display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; } .ds-program-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary, #cbbec4); } .ds-program-value { font-size: 0.96875rem; font-weight: 700; color: var(--text-primary, #f5efe6); font-variant-numeric: tabular-nums; line-height: 1.3; } .ds-program-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-program-accent .ds-program-value { color: var(--accent, #e8a849); } .ds-program-cta { padding: 12px 18px; display: flex; align-items: center; justify-content: center; } .ds-slate-btn { height: 40px; padding: 0 15px; border: 1px solid transparent; border-radius: var(--radius-sm, 6px); background-color: var(--accent, #e8a849); color: var(--accent-ink, #140d11); font-family: inherit; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1); } .ds-slate-btn:hover { background-color: var(--accent-hover, #f2bb66); } .ds-slate-btn:focus-visible { outline: 2px solid var(--accent, #e8a849); outline-offset: 2px; } .ds-slate-btn:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Genre Tag",
+      "kind": "chip",
+      "refersTo": "genre-tag",
+      "description": "Compact non-interactive taxonomy pill rendered inside the Quick View dialog.",
+      "html": "<ul class=\"ds-genre-list\" aria-label=\"Géneros\"><li class=\"ds-genre-tag\">Ciencia ficción</li><li class=\"ds-genre-tag\">Aventura</li><li class=\"ds-genre-tag\">Drama</li></ul>",
+      "css": ".ds-genre-list { list-style: none; margin: 0; padding: 0; display: inline-flex; flex-wrap: wrap; gap: 6px; font-family: \"Source Sans 3\", system-ui, sans-serif; } .ds-genre-tag { padding: 3px 10px; border-radius: var(--radius-sm, 6px); border: 1px solid var(--border-subtle, rgba(245, 239, 230, 0.10)); background-color: var(--bg-elevated, #2c1b24); color: var(--text-secondary, #cbbec4); font-size: 0.8125rem; font-weight: 600; line-height: 1.3; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Cinema Program Slate",
+    "overview": "CineRadar treats movie discovery like a printed independent-cinema schedule held under warm lobby light rather than a pitch-black streaming feed. The canvas sits in deep oxblood-charcoal while sticky navigation, filter drawers, the segmented featured program bar, and the native Quick View dialog step upward through plum-charcoal, damson, and wine planes separated by subtle warm-chalk hairlines. Poster art supplies the color and drama; the surrounding chrome stays quiet, structured, and immediately scannable in Spanish.\n\nDensity is calibrated for side-by-side comparison without losing scroll position. Home discovery displays four horizontal 2:3 poster rows punctuated by the **Función destacada** program slate—which breaks title, rating, release year, runtime, and genres into aligned ledger cells—and clicking any card opens a unified native `<dialog>` Quick View directly over the catalog. Loading skeletons, empty states, and inline error banners render in place to prevent layout jumps.\n\nThis system explicitly rejects generic pitch-black streaming clones, emoji-based chrome, duplicated inline detail expansions, and fabricated editorial scores or account gates. All interactive states remain restrained: quick 160ms transitions using `cubic-bezier(0.2, 0.8, 0.2, 1)`, subtle 2px vertical hover lift on posters, and `prefers-reduced-motion` guards on shimmers and dialog transforms.",
+    "keyCharacteristics": [
+      "Warm oxblood-and-plum dark surface ladder (`#140d11` through `#33202a`) instead of neutral gray or pure black.",
+      "Single warm accent—Marquee Gold (`#e8a849`)—reserved for primary actions, brand mark, ratings, active borders, focus rings, and text caret.",
+      "Single humanist sans-serif family (`Source Sans 3`, loaded via Google Fonts) with strict tabular numerals on every rating, year, count badge, and runtime.",
+      "Consistent 1.75px stroke inline SVG iconography across every control, with zero emojis or icon font dependencies.",
+      "Segmented hairline-divided metadata ledgers shared between the **Función destacada** bar and the Quick View dialog."
+    ],
+    "rules": [
+      {
+        "name": "The One Marquee Voice Rule",
+        "body": "Marquee Gold is reserved strictly for ratings, active selection/focus, the brand mark, and primary calls to action. It never fills decorative section banners, card backgrounds, or inactive chrome.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warm Dark Ladder Rule",
+        "body": "Surfaces progress exclusively through oxblood-and-plum hues (`#140d11` → `#1a1116` → `#21141b` → `#2c1b24` → `#33202a`). Pure black (`#000000`) and cool blue-gray neutrals are not used anywhere in the palette tokens.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Slate Rule",
+        "body": "Every numeric readout—rating pills, slate scores, release years, runtimes, result counts, and navigation/filter count badges—applies `font-variant-numeric: tabular-nums` so numbers align cleanly across rows and compartment updates.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single-Family Hierarchy Rule",
+        "body": "Contrast comes from weight (400 vs. 600–700), tight negative display tracking (`-0.02em` to `-0.025em`), and uppercase field-label tracking (`0.05em`–`0.06em`), never from pairing a second display face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-Catalog, Elevated-Modal Rule",
+        "body": "Surface separation on the catalog relies on tonal steps and 1px hairlines. Drop shadows appear solely on the modal Quick View dialog when it breaks above the document top layer.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep every surface on the warm oxblood-plum ladder (`#140d11`, `#1a1116`, `#21141b`, `#2c1b24`, `#33202a`) with hairline borders instead of drop shadows outside the modal overlay.",
+      "Do restrict Marquee Gold (`#e8a849`) to primary actions, ratings, active selection/focus borders, brand mark, and scroll controls so its visual signal stays crisp.",
+      "Do apply `font-variant-numeric: tabular-nums` to all scores, years, runtimes, counts, and numeric badges.",
+      "Do render shared inline SVG icons from `src/components/Icons.jsx` at a uniform `1.75px` stroke weight with `aria-hidden=\"true\"` when paired with accessible text or labels.",
+      "Do keep metadata loading states, empty states, and error banners in place using matching skeleton geometry so rows and the Quick View never jump during TMDB fetches.",
+      "Do wrap non-essential animations (card lift, shimmer sweep, modal transform) in `@media (prefers-reduced-motion: no-preference)`.",
+      "Do write all UI labels, accessible names, empty states, and errors in neutral/natural Spanish matching the shipped catalog."
+    ],
+    "donts": [
+      "Don't replace inline SVG icons with emojis, icon fonts, or mismatched stroke weights.",
+      "Don't introduce pure black (`#000000`), cool gray Tailwind defaults, or competing neon accents that fight poster artwork.",
+      "Don't add unrequested marketing eyebrows/kickers above page headings—uppercase `0.75rem` labels belong strictly to structured metadata cells inside the slate, Quick View ledger, and cast block.",
+      "Don't ship dead buttons or unimplemented routes (such as «Ver ficha completa» before its deep-detail view exists).",
+      "Don't add drop shadows to catalog cards, the sticky header, or the program slate; keep elevation exclusive to the modal Quick View `<dialog>`.",
+      "Don't hardcode a second display typeface or mix serif/monospace faces into the `Source Sans 3` hierarchy without an explicit system update."
+    ]
+  }
+}

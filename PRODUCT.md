@@ -1,0 +1,84 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+- **Primary — Movie seeker**: Someone deciding what movie to watch right now who wants to browse, filter, compare candidates quickly, and keep track of titles without creating an account.
+- **Secondary — Technical evaluator (portfolio context)**: Hiring managers, recruiters, and engineering peers evaluating Product Engineering judgment, UX coherence, frontend architecture, and real API integration.
+
+## Product Purpose
+
+CineRadar is a web application for discovering, filtering, and evaluating movies using real TMDB catalog data. It is organized around four user questions:
+
+1. **What to watch** (discovery, browsing, search, and combinable filters).
+2. **Is it worth watching** (ratings, metadata, cast, trailers, and structured movie details).
+3. **Where to watch it** (streaming availability — planned/open).
+4. **What I have watched or want to watch** (personal movie collection — planned).
+
+The project prioritizes portfolio quality and product-engineering learning over operating a multi-user service with accounts or backend infrastructure. Success means helping a viewer evaluate and choose a movie smoothly without losing their place in the catalog.
+
+## Positioning
+
+CineRadar combines four distinct product strengths into one lightweight, account-free portfolio app:
+
+- **Netflix-like exploration**: Fast browsing with an in-context quick view over the catalog so users can compare movies without losing their scroll or search context.
+- **IMDb-like depth**: A full movie detail view («Ver ficha completa») with rich metadata and decision signals when a title earns deeper inspection.
+- **Letterboxd-like personal collection**: Clear personal organization (*Favoritas*, *Quiero ver*, *Vistas*, *Mi puntuación*, and custom lists) backed by local persistence.
+- **TMDB-powered discovery**: Real catalog sections, debounced search, and combinable filters.
+
+## Operating Context
+
+- Client-side React 18 + Vite 6 single-page web application, deployed statically (Netlify) and run locally via Vite.
+- No custom backend, authentication, or user accounts for now; personal data is persisted locally in `localStorage`.
+- UI language is **Spanish**.
+- Catalog data comes from the TMDB v3 REST API (`VITE_TMDB_API_KEY`).
+
+## Capabilities and Constraints
+
+### Confirmed and currently implemented
+- Home catalog sections loaded from TMDB: trending, top rated, upcoming, and popular (filtered to entries with poster art).
+- Title search with 300 ms debounce, immediate submission on `Enter` or submit button, and generation-based stale-response/error invalidation.
+- Automatic combinable filters (year/decade, genre, rating threshold, sort order) and filter reset that preserves the active search query (returning to home only when both query and filters are empty).
+- Local favorites persisted under `localStorage` (`cineRadarFavorites`).
+- Movie metadata fetching via `src/tmdb-helpers.js`: details (genres), credits (top cast), YouTube trailer lookup, and IMDb external ID.
+- 15 Playwright tests in `tests/search.spec.js` covering search debounce, stale-response invalidation, and automatic filter flows (must remain passing).
+
+### Confirmed product direction (not yet implemented)
+- Full visual and UX redesign replacing the fragmented incumbent layout, inconsistent detail panels, missing navigation bar, and emoji-based iconography.
+- Unified **quick view** over the catalog paired with a **«Ver ficha completa»** deep-detail path.
+- Personal movie collection expansion: *Favoritas*, *Quiero ver*, *Vistas*, *Mi puntuación*, and custom lists, with the explicit rule that *Quiero ver* is reserved for unwatched movies (marking a movie as watched removes it from *Quiero ver*; rewatches belong in a custom list).
+
+### Explicitly open decisions
+- External API integrations beyond TMDB — **OMDb** (external ratings/metadata), **Trakt** (history/lists), **Watchmode** (streaming availability), **YouTube Data API** (trailers), and **Wikidata** (entity relationships) — to be evaluated by concrete portfolio value before approving any integration.
+- Whether "where to watch" uses TMDB watch providers first or an external provider.
+- Exact information split between quick view and full detail view (to be shaped before implementation).
+
+## Brand Commitments
+
+- **Name**: CineRadar.
+- **Quality references** (interaction and product bar, not visual templates to copy): Netflix, IMDb, Letterboxd, TMDB.
+- **Anti-commitments**: Replace emoji iconography, disconnected page sections, and duplicated detail expansions; do not introduce accounts, fake metrics, or invented editorial copy.
+
+## Evidence on Hand
+
+- Real movie catalog, posters, release dates, vote averages, overviews, genres, cast, YouTube trailer keys, and IMDb IDs fetched live from TMDB (`src/MovieApp.jsx`, `src/tmdb-helpers.js`).
+- Automated behavioral test suite in `tests/search.spec.js`.
+- **Absences that must not be fabricated**: No user accounts, no community reviews or editorial scores of our own, no verified streaming availability yet, and no invented usage statistics or testimonials.
+
+## Product Principles
+
+1. **Compare without losing place**: Quick inspection happens over the catalog; full detail is an intentional step deeper.
+2. **Honest, responsive state**: The interface reflects the user's current intent (debounced search, automatic filters, stale-response protection) and communicates loading, empty, and error states clearly without misleading fallbacks.
+3. **Portfolio value over scope bloat**: Add data sources, views, or APIs only when they answer one of the four core questions and strengthen the product.
+4. **Unambiguous collection rules**: *Quiero ver* means never watched; marking as watched transitions the title out of *Quiero ver* cleanly.
+
+## Accessibility & Inclusion
+
+- Full keyboard operability across navigation, catalog cards, filters, and quick view (including predictable focus management and Escape-to-close).
+- Readable text contrast and clear visual hierarchy across desktop, tablet, and mobile viewports.
+- Spanish UI copy throughout, using clear labels and real semantic landmarks/controls rather than decorative emojis.
