@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { formatRuntime } from "../utils/format";
+import { formatRuntime } from "../../../shared/utils/format";
 
 export const FeaturedProgramBar = ({
   movie,

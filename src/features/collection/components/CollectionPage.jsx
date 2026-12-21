@@ -4,9 +4,9 @@ import {
   getCollectionCounts,
   getMoviesForShelf,
   getOrderedLists,
-} from "../utils/collection";
-import { BookmarkIcon, CheckCircleIcon, ListIcon, PlusIcon, StarIcon, TrashIcon } from "./Icons";
-import { MovieCard } from "./MovieCard";
+} from "../utils/collectionStore";
+import { BookmarkIcon, CheckCircleIcon, ListIcon, PlusIcon, StarIcon, TrashIcon } from "../../../shared/components/Icons";
+import { MovieCard } from "../../catalog/components/MovieCard";
 
 const CORE_TABS = [
   { id: "watchlist", label: "Quiero ver" },

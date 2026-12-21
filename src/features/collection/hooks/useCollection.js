@@ -13,7 +13,7 @@ import {
   toggleMovieInList as toggleMovieInCollectionList,
   toggleWatched as toggleWatchedInCollection,
   toggleWatchlist as toggleWatchlistInCollection,
-} from "../utils/collection";
+} from "../utils/collectionStore";
 
 export function useCollection() {
   const [collection, setCollection] = useState(loadCollection);

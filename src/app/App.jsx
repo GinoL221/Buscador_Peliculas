@@ -8,28 +8,26 @@ import {
   useNavigate,
   useParams,
 } from "react-router";
-import "./MovieApp.css";
-import { Navbar } from "./components/Navbar";
-import { FilterBar } from "./components/FilterBar";
-import { MovieRow } from "./components/MovieRow";
-import { MovieCard, MovieCardSkeleton } from "./components/MovieCard";
-import { FeaturedProgramBar } from "./components/FeaturedProgramBar";
-import { MovieQuickView } from "./components/MovieQuickView";
-import { MovieDetailPage } from "./components/MovieDetailPage";
-import { CollectionPage } from "./components/CollectionPage";
-import { ArrowLeftIcon } from "./components/Icons";
-import { useCatalogSearch } from "./hooks/useCatalogSearch";
-import { useCollection } from "./hooks/useCollection";
-import { useDocumentMeta } from "./hooks/useDocumentMeta";
-import { useHomeCatalog } from "./hooks/useHomeCatalog";
+import "./styles/layout.css";
+import "../features/catalog/catalog.css";
+import "../features/movie-detail/movie-detail.css";
+import "../features/collection/collection.css";
+import { CatalogPage } from "../features/catalog/components/CatalogPage";
+import { FilterBar } from "../features/catalog/components/FilterBar";
+import { useCatalogSearch } from "../features/catalog/hooks/useCatalogSearch";
+import { useHomeCatalog } from "../features/catalog/hooks/useHomeCatalog";
+import { CollectionPage } from "../features/collection/components/CollectionPage";
+import { useCollection } from "../features/collection/hooks/useCollection";
+import { MovieDetailPage } from "../features/movie-detail/components/MovieDetailPage";
+import { MovieQuickView } from "../features/movie-detail/components/MovieQuickView";
+import { Navbar } from "../shared/components/Navbar";
+import { useDocumentMeta } from "../shared/hooks/useDocumentMeta";
 import {
   COLLECTION_PATH,
   getMoviePath,
   parseMovieId,
   parseMovieIdFromPath,
-} from "./utils/routing";
-
-const GRID_SKELETONS = Array.from({ length: 12 }, (_, index) => index);
+} from "../shared/utils/routing";
 
 const MovieDetailRoute = ({
   getEntry,
@@ -80,7 +78,7 @@ const MovieDetailRoute = ({
   );
 };
 
-export const MovieApp = () => {
+export const App = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -244,110 +242,6 @@ export const MovieApp = () => {
   const quickViewEntry = selectedMovie ? getEntry(selectedMovie.id) : null;
   const quickViewListIds = selectedMovie ? getListIds(selectedMovie.id) : [];
 
-  const catalogView = isSearchActive ? (
-    <section className="page-section" aria-labelledby="results-heading">
-      <div className="view-header">
-        <div className="view-header-title">
-          <h1 id="results-heading" className="page-title">
-            {resultsTitle}
-          </h1>
-          {!isSearching && movieList.length > 0 && (
-            <span className="results-count">{movieList.length}</span>
-          )}
-        </div>
-
-        <button type="button" className="btn-secondary back-home-btn" onClick={() => resetSearch()}>
-          <ArrowLeftIcon size={16} />
-          <span>Volver al Inicio</span>
-        </button>
-      </div>
-
-      {isSearching ? (
-        <div className="movie-grid" aria-label="Cargando resultados">
-          {GRID_SKELETONS.map((key) => (
-            <MovieCardSkeleton key={key} />
-          ))}
-        </div>
-      ) : errorMsg ? (
-        <div className="status-banner" role="alert">
-          <p>{errorMsg}</p>
-        </div>
-      ) : (
-        <div className="movie-grid">
-          {movieList.map((movie) => (
-            <MovieCard
-              key={movie.id}
-              movie={movie}
-              isSelected={selectedMovie?.id === movie.id}
-              favorite={isFavorite(movie)}
-              onSelect={handleSelectMovie}
-              onToggleFavorite={toggleFavorite}
-            />
-          ))}
-        </div>
-      )}
-    </section>
-  ) : (
-    <div className="home-sections">
-      <h1 className="sr-only">CineRadar — Explorar películas</h1>
-      {homeError && !isHomeLoading ? (
-        <div className="status-banner" role="alert">
-          <p>{homeError}</p>
-          <button type="button" className="btn-secondary" onClick={reloadHome}>
-            Reintentar
-          </button>
-        </div>
-      ) : (
-        <>
-          <MovieRow
-            title="Tendencias de la Semana"
-            movies={homeMovies.trending}
-            loading={isHomeLoading}
-            selectedMovieId={selectedMovie?.id}
-            featuredMovieId={featuredMovieId}
-            isFavorite={isFavorite}
-            onSelectMovie={handleSelectMovie}
-            onToggleFavorite={toggleFavorite}
-          />
-          <FeaturedProgramBar
-            movie={homeMovies.trending[0] ?? null}
-            details={featuredDetails}
-            detailsLoading={isFeaturedDetailsLoading}
-            loading={isHomeLoading}
-            onOpenQuickView={handleSelectMovie}
-          />
-          <MovieRow
-            title="Mejor Calificadas"
-            movies={homeMovies.topRated}
-            loading={isHomeLoading}
-            selectedMovieId={selectedMovie?.id}
-            isFavorite={isFavorite}
-            onSelectMovie={handleSelectMovie}
-            onToggleFavorite={toggleFavorite}
-          />
-          <MovieRow
-            title="Próximas a Estrenar"
-            movies={homeMovies.upcoming}
-            loading={isHomeLoading}
-            selectedMovieId={selectedMovie?.id}
-            isFavorite={isFavorite}
-            onSelectMovie={handleSelectMovie}
-            onToggleFavorite={toggleFavorite}
-          />
-          <MovieRow
-            title="Populares"
-            movies={homeMovies.popular}
-            loading={isHomeLoading}
-            selectedMovieId={selectedMovie?.id}
-            isFavorite={isFavorite}
-            onSelectMovie={handleSelectMovie}
-            onToggleFavorite={toggleFavorite}
-          />
-        </>
-      )}
-    </div>
-  );
-
   return (
     <div className="app-shell">
       <Navbar
@@ -374,7 +268,30 @@ export const MovieApp = () => {
 
       <main className="app-main">
         <Routes>
-          <Route path="/" element={catalogView} />
+          <Route
+            path="/"
+            element={
+              <CatalogPage
+                isSearchActive={isSearchActive}
+                isSearching={isSearching}
+                resultsTitle={resultsTitle}
+                movieList={movieList}
+                errorMsg={errorMsg}
+                homeMovies={homeMovies}
+                isHomeLoading={isHomeLoading}
+                homeError={homeError}
+                featuredMovieId={featuredMovieId}
+                featuredDetails={featuredDetails}
+                isFeaturedDetailsLoading={isFeaturedDetailsLoading}
+                selectedMovieId={selectedMovie?.id ?? null}
+                isFavorite={isFavorite}
+                onSelectMovie={handleSelectMovie}
+                onToggleFavorite={toggleFavorite}
+                onResetSearch={() => resetSearch()}
+                onReloadHome={reloadHome}
+              />
+            }
+          />
           <Route
             path={COLLECTION_PATH}
             element={

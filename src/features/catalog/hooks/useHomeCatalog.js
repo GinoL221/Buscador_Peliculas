@@ -5,7 +5,7 @@ import {
   fetchTopRatedMovies,
   fetchTrendingMovies,
   fetchUpcomingMovies,
-} from "../services/tmdb";
+} from "../../../services/tmdb";
 import { filterWithPoster } from "../utils/catalogFilters";
 
 const EMPTY_HOME = {

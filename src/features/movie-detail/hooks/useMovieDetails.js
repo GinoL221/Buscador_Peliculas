@@ -6,11 +6,9 @@ import {
   fetchMovieRecommendations,
   fetchMovieVideos,
   fetchWatchProviders,
-} from "../services/tmdb";
-import { filterWithPoster } from "../utils/catalogFilters";
-import { selectMovieTrailers } from "../utils/trailers";
+} from "../../../services/tmdb";
+import { normalizeMovieDetailPayload } from "../utils/normalizeMovieDetail";
 
-const WRITER_JOBS = new Set(["Screenplay", "Writer", "Story"]);
 const DETAIL_ERROR_MESSAGE =
   "No pudimos cargar la ficha completa de esta película. Verificá tu conexión o intentá de nuevo.";
 
@@ -28,25 +26,6 @@ const IDLE_STATE = Object.freeze({
   loading: false,
   error: "",
 });
-
-function extractCrew(crew) {
-  if (!Array.isArray(crew)) return { directors: [], writers: [] };
-  const directors = Array.from(
-    new Set(
-      crew
-        .filter((member) => member?.job === "Director" && member.name)
-        .map((member) => member.name)
-    )
-  ).slice(0, 3);
-  const writers = Array.from(
-    new Set(
-      crew
-        .filter((member) => WRITER_JOBS.has(member?.job) && member.name)
-        .map((member) => member.name)
-    )
-  ).slice(0, 3);
-  return { directors, writers };
-}
 
 export function useMovieDetails(
   movieId,
@@ -83,9 +62,6 @@ export function useMovieDetails(
           );
         }
 
-        const results = await Promise.allSettled(requests);
-        if (signal.aborted) return;
-
         const [
           detailResult,
           creditsResult,
@@ -93,7 +69,9 @@ export function useMovieDetails(
           externalResult,
           providersResult,
           recommendationsResult,
-        ] = results;
+        ] = await Promise.allSettled(requests);
+
+        if (signal.aborted) return;
 
         if (detailResult.status === "rejected") {
           const reason = detailResult.reason;
@@ -102,13 +80,6 @@ export function useMovieDetails(
         }
 
         const rawDetail = detailResult.value || {};
-        const fallbackMovie = initialMovieRef.current;
-        const mergedMovie = {
-          ...(fallbackMovie || {}),
-          ...rawDetail,
-          id: rawDetail.id ?? fallbackMovie?.id ?? movieId,
-        };
-
         const resolvedOriginalLanguage =
           (typeof rawDetail.original_language === "string" && rawDetail.original_language) ||
           initialOriginalLanguage;
@@ -136,47 +107,22 @@ export function useMovieDetails(
 
         if (signal.aborted) return;
 
-        const creditsValue =
-          creditsResult.status === "fulfilled" ? creditsResult.value : null;
-        const externalValue =
-          externalResult.status === "fulfilled" ? externalResult.value : null;
-        const recsValue =
-          includeExtended && recommendationsResult?.status === "fulfilled"
-            ? recommendationsResult.value
-            : null;
-
-        let watchProviders = {};
-        let watchProvidersError = false;
-        if (includeExtended) {
-          if (providersResult?.status === "fulfilled") {
-            watchProviders =
-              providersResult.value?.results &&
-              typeof providersResult.value.results === "object"
-                ? providersResult.value.results
-                : {};
-          } else {
-            watchProvidersError = true;
-          }
-        }
-
-        const crewInfo = extractCrew(creditsValue?.crew);
+        const normalized = normalizeMovieDetailPayload({
+          movieId,
+          initialMovie: initialMovieRef.current,
+          rawDetail,
+          creditsValue: creditsResult.status === "fulfilled" ? creditsResult.value : null,
+          videoPayload,
+          externalValue: externalResult.status === "fulfilled" ? externalResult.value : null,
+          providersResult,
+          recommendationsResult,
+          includeExtended,
+          castLimit,
+          resolvedOriginalLanguage,
+        });
 
         setState({
-          movie: mergedMovie,
-          credits: {
-            cast: Array.isArray(creditsValue?.cast) ? creditsValue.cast.slice(0, castLimit) : [],
-            directors: crewInfo.directors,
-            writers: crewInfo.writers,
-          },
-          trailers: selectMovieTrailers(videoPayload?.results, resolvedOriginalLanguage),
-          imdbUrl: externalValue?.imdb_id
-            ? `https://www.imdb.com/title/${externalValue.imdb_id}`
-            : null,
-          watchProviders,
-          watchProvidersError,
-          recommendations: includeExtended
-            ? filterWithPoster(recsValue?.results).slice(0, 12)
-            : [],
+          ...normalized,
           loading: false,
           error: "",
         });

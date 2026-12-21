@@ -1,59 +1,18 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
-import { useMovieDetails } from "../hooks/useMovieDetails";
-import { formatRuntime } from "../utils/format";
-import { getMoviePath, isModifiedClick } from "../utils/routing";
-import { CollectionControls } from "./CollectionControls";
 import {
   CloseIcon,
   ExternalLinkIcon,
   FilmIcon,
   PlayIcon,
   StarIcon,
-} from "./Icons";
-
-let supportsDisplayTransitionCache;
-
-function canTransitionDisplay() {
-  if (supportsDisplayTransitionCache !== undefined) {
-    return supportsDisplayTransitionCache;
-  }
-  if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) {
-    return false;
-  }
-  const probe = document.createElement("div");
-  probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
-  document.body.appendChild(probe);
-  getComputedStyle(probe).display;
-  probe.style.display = "none";
-  supportsDisplayTransitionCache = getComputedStyle(probe).display === "block";
-  probe.remove();
-  return supportsDisplayTransitionCache;
-}
-
-function supportsTopLayerExit() {
-  return window.CSS?.supports?.("overlay", "auto") && canTransitionDisplay();
-}
-
-async function closeTopLayer(element) {
-  if (!element || !element.open) return;
-  if (!supportsTopLayerExit()) {
-    element.setAttribute("data-closing", "");
-    const animations = element.getAnimations?.({ subtree: true }) || [];
-    if (animations.length > 0) {
-      await Promise.race([
-        Promise.allSettled(animations.map((animation) => animation.finished)),
-        new Promise((resolve) => setTimeout(resolve, 400)),
-      ]);
-    }
-    if (!element.hasAttribute("data-closing")) return;
-    element.removeAttribute("data-closing");
-  }
-  if (element.open) {
-    element.close();
-  }
-}
+} from "../../../shared/components/Icons";
+import { formatRuntime } from "../../../shared/utils/format";
+import { getMoviePath, isModifiedClick } from "../../../shared/utils/routing";
+import { CollectionControls } from "../../collection/components/CollectionControls";
+import { useMovieDetails } from "../hooks/useMovieDetails";
+import { closeTopLayer } from "../utils/dialogTopLayer";
 
 export const MovieQuickView = ({
   movie,

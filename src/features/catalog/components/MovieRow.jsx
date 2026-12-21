@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeftIcon, ChevronRightIcon } from "./Icons";
+import { ChevronLeftIcon, ChevronRightIcon } from "../../../shared/components/Icons";
 import { MovieCard, MovieCardSkeleton } from "./MovieCard";
 
 const SKELETON_ITEMS = Array.from({ length: 6 }, (_, index) => index);

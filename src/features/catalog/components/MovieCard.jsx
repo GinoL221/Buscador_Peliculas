@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useState } from "react";
-import { FilmIcon, StarIcon } from "./Icons";
+import { FilmIcon, StarIcon } from "../../../shared/components/Icons";
 
 export const MovieCard = ({
   movie,

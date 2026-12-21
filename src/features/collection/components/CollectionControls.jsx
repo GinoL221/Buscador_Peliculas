@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useId, useState } from "react";
-import { BookmarkIcon, CheckCircleIcon, ChevronRightIcon, ListIcon, PlusIcon } from "./Icons";
+import { BookmarkIcon, CheckCircleIcon, ChevronRightIcon, ListIcon, PlusIcon } from "../../../shared/components/Icons";
 
 export const CollectionControls = ({
   movie,

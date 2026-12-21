@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { discoverMovies, searchMovies } from "../services/tmdb";
+import { discoverMovies, searchMovies } from "../../../services/tmdb";
 import {
   DEFAULT_FILTERS,
   applyCatalogFilters,
@@ -9,7 +9,7 @@ import {
   hasActiveFilters,
   parseCatalogSearchParams,
 } from "../utils/catalogFilters";
-import { COLLECTION_PATH } from "../utils/routing";
+import { COLLECTION_PATH } from "../../../shared/utils/routing";
 
 const SEARCH_DELAY_MS = 300;
 
