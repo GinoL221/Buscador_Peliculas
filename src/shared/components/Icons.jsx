@@ -124,3 +124,24 @@ export const TrashIcon = ({ size = 15, className }) => (
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
   </svg>
 );
+
+export const NoteIcon = ({ size = 15, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M6 3h9l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+    <path d="M14 3v5h5M8 13h8M8 17h5" />
+  </svg>
+);
+
+export const DownloadIcon = ({ size = 15, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M12 3v12m0 0-4-4m4 4 4-4" />
+    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  </svg>
+);
+
+export const UploadIcon = ({ size = 15, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M12 15V3m0 0-4 4m4-4 4 4" />
+    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  </svg>
+);

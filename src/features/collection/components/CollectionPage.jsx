@@ -5,7 +5,16 @@ import {
   getMoviesForShelf,
   getOrderedLists,
 } from "../utils/collectionStore";
-import { BookmarkIcon, CheckCircleIcon, ListIcon, PlusIcon, StarIcon, TrashIcon } from "../../../shared/components/Icons";
+import {
+  BookmarkIcon,
+  CheckCircleIcon,
+  DownloadIcon,
+  ListIcon,
+  PlusIcon,
+  StarIcon,
+  TrashIcon,
+  UploadIcon,
+} from "../../../shared/components/Icons";
 import { MovieCard } from "../../catalog/components/MovieCard";
 
 const CORE_TABS = [
@@ -39,14 +48,21 @@ export const CollectionPage = ({
   onToggleFavorite,
   onCreateList,
   onDeleteList,
+  onExportBackup,
+  onImportBackup,
   onExplore,
 }) => {
   const sortSelectId = useId();
   const newListInputId = useId();
+  const importModeId = useId();
+  const fileInputRef = useRef(null);
   const tabRefs = useRef({});
   const [sortBy, setSortBy] = useState("recent");
   const [newListName, setNewListName] = useState("");
   const [listError, setListError] = useState("");
+  const [importMode, setImportMode] = useState("merge");
+  const [backupMessage, setBackupMessage] = useState("");
+  const [backupError, setBackupError] = useState("");
 
   const counts = getCollectionCounts(collection);
   const lists = getOrderedLists(collection);
@@ -116,6 +132,55 @@ export const CollectionPage = ({
     onDeleteList?.(list.id);
     if (activeListId === list.id) {
       setActiveView("favorites");
+    }
+  };
+
+  const handleExportBackup = () => {
+    const payload = onExportBackup?.();
+    if (!payload) return;
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `cineradar-coleccion-${dateStamp}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setBackupError("");
+    setBackupMessage("Respaldo JSON descargado.");
+  };
+
+  const handleImportFileChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const result = onImportBackup?.(text, { mode: importMode });
+      if (result?.error) {
+        setBackupMessage("");
+        setBackupError(result.error);
+        return;
+      }
+
+      const moviesCount = result?.summary?.moviesCount ?? 0;
+      const listsCount = result?.summary?.listsCount ?? 0;
+      const moviesLabel = moviesCount === 1 ? "película" : "películas";
+      const listsLabel = listsCount === 1 ? "lista" : "listas";
+      const verb = result?.summary?.mode === "replace" ? "restaurado" : "fusionado";
+
+      setBackupError("");
+      setBackupMessage(
+        `Respaldo ${verb}: ${moviesCount} ${moviesLabel} y ${listsCount} ${listsLabel}.`
+      );
+    } catch {
+      setBackupMessage("");
+      setBackupError("No pudimos leer el archivo seleccionado.");
     }
   };
 
@@ -319,6 +384,71 @@ export const CollectionPage = ({
               Quiero ver guarda solo películas nunca vistas. Si querés volver a ver una
               película vista, sumala a una lista como «Para rever».
             </p>
+          </div>
+
+          <div className="collection-backup-section">
+            <label htmlFor={importModeId} className="detail-label">
+              Respaldo local
+            </label>
+            <select
+              id={importModeId}
+              className="filter-select collection-backup-select"
+              aria-label="Modo de importación"
+              value={importMode}
+              onChange={({ target }) => {
+                setImportMode(target.value);
+                setBackupError("");
+                setBackupMessage("");
+              }}
+            >
+              <option value="merge">Al importar: Fusionar</option>
+              <option value="replace">Al importar: Reemplazar</option>
+            </select>
+
+            {importMode === "replace" && (
+              <p className="collection-backup-warning">
+                Reemplazar sobrescribe tu colección actual en este navegador.
+              </p>
+            )}
+
+            <div className="collection-backup-actions">
+              <button
+                type="button"
+                className="btn-secondary collection-backup-btn"
+                onClick={handleExportBackup}
+              >
+                <DownloadIcon size={15} />
+                <span>Exportar JSON</span>
+              </button>
+              <button
+                type="button"
+                className="btn-secondary collection-backup-btn"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <UploadIcon size={15} />
+                <span>Importar JSON</span>
+              </button>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              aria-label="Importar archivo de respaldo JSON"
+              onChange={handleImportFileChange}
+            />
+
+            {backupError && (
+              <p className="collection-list-error" role="alert">
+                {backupError}
+              </p>
+            )}
+            {backupMessage && (
+              <p className="collection-backup-status" role="status">
+                {backupMessage}
+              </p>
+            )}
           </div>
         </aside>
       </div>

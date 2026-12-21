@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react-swc';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { Buffer } from 'node:buffer';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
@@ -1003,4 +1004,177 @@ test('las rutas de película inválidas y rutas desconocidas redirigen a la port
   await page.goto(`${baseURL}/no-existe`);
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
+});
+
+test('auto-guarda notas personales tras pausar 400 ms sin perder cambios al recargar', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
+    route.fulfill({ json: { id: 1, title: 'Inicio', runtime: 110, genres: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/credits?*', (route) =>
+    route.fulfill({ json: { cast: [], crew: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+
+  await page.getByRole('button', { name: /Ver detalles de Inicio/ }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('summary').filter({ hasText: 'Nota personal' }).click();
+  const noteInput = dialog.getByLabel('Mi nota');
+
+  await noteInput.fill('Borrador inicial');
+  await page.clock.runFor(399);
+  let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cineRadarCollection')));
+  expect(stored?.entriesById?.['1']?.note || '').toBe('');
+
+  await noteInput.fill('Fotografía increíble para rever');
+  await page.clock.runFor(399);
+  stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cineRadarCollection')));
+  expect(stored?.entriesById?.['1']?.note || '').toBe('');
+
+  await page.clock.runFor(1);
+  stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cineRadarCollection')));
+  expect(stored.entriesById['1'].note).toBe('Fotografía increíble para rever');
+  await expect(dialog.getByRole('status')).toHaveText('Guardada');
+
+  await page.reload();
+  await page.getByRole('button', { name: /Ver detalles de Inicio/ }).first().click();
+  await expect(dialog.locator('summary').filter({ hasText: 'Nota personal · Guardada' })).toBeVisible();
+  await dialog.locator('summary').filter({ hasText: 'Nota personal' }).click();
+  await expect(dialog.getByLabel('Mi nota')).toHaveValue('Fotografía increíble para rever');
+});
+
+test('exporta respaldo JSON e importa en modo Fusionar (sin duplicar listas ni borrar notas) y Reemplazar', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'cineRadarCollection',
+      JSON.stringify({
+        version: 1,
+        moviesById: {
+          '1': { id: 1, title: 'Duna', poster_path: '/d1.jpg', vote_average: 8.4, release_date: '2021-10-22' },
+        },
+        entriesById: {
+          '1': { favorite: true, status: 'watched', rating: 9, note: 'Obra maestra', updatedAt: 2000 },
+        },
+        lists: {
+          'para-rever-1': { id: 'para-rever-1', name: 'Para rever', movieIds: [1], createdAt: 100 },
+        },
+      })
+    );
+  });
+
+  await page.goto(`${baseURL}/coleccion`);
+  const rail = page.getByRole('complementary', { name: 'Mis listas' });
+
+  const downloadPromise = page.waitForEvent('download');
+  await rail.getByRole('button', { name: 'Exportar JSON' }).click();
+  const download = await downloadPromise;
+  const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(exported.app).toBe('CineRadar');
+  expect(exported.collection.version).toBe(1);
+  expect(exported.collection.entriesById['1'].note).toBe('Obra maestra');
+  expect(exported.collection.entriesById['1'].rating).toBe(9);
+  expect(Object.values(exported.collection.lists)[0].name).toBe('Para rever');
+
+  const mergePayload = {
+    app: 'CineRadar',
+    collection: {
+      version: 1,
+      moviesById: {
+        '1': { id: 1, title: 'Duna', poster_path: '/d1.jpg', vote_average: 8.4, release_date: '2021-10-22' },
+        '88': { id: 88, title: 'Arrival', poster_path: '/arr.jpg', vote_average: 8.0, release_date: '2016-11-11' },
+      },
+      entriesById: {
+        '1': { favorite: false, status: 'watched', rating: 7, note: '', updatedAt: 1000 },
+        '88': { favorite: true, status: 'watchlist', rating: null, note: 'Pendiente', updatedAt: 3000 },
+      },
+      lists: {
+        'dup-list': { id: 'dup-list', name: 'para rever', movieIds: [88], createdAt: 200 },
+      },
+    },
+  };
+
+  const fileInput = rail.getByLabel('Importar archivo de respaldo JSON');
+  await fileInput.setInputFiles({
+    name: 'merge.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(mergePayload), 'utf8'),
+  });
+
+  await expect(rail.getByRole('status')).toHaveText('Respaldo fusionado: 2 películas y 1 lista.');
+  let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cineRadarCollection')));
+  expect(stored.entriesById['1'].note).toBe('Obra maestra');
+  expect(stored.entriesById['1'].rating).toBe(9);
+  expect(stored.entriesById['88'].note).toBe('Pendiente');
+  expect(Object.keys(stored.lists)).toHaveLength(1);
+  expect(Object.values(stored.lists)[0].movieIds).toEqual([1, 88]);
+
+  await rail.getByLabel('Modo de importación').selectOption('replace');
+  await expect(rail.getByText('Reemplazar sobrescribe tu colección actual en este navegador.')).toBeVisible();
+
+  const replacePayload = {
+    version: 1,
+    moviesById: {
+      '99': { id: 99, title: 'Solaris', poster_path: '/sol.jpg', vote_average: 8.1, release_date: '1972-03-20' },
+    },
+    entriesById: {
+      '99': { favorite: true, status: 'watched', rating: 10, note: 'Clásico', updatedAt: 4000 },
+    },
+    lists: {},
+  };
+
+  await fileInput.setInputFiles({
+    name: 'replace.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(replacePayload), 'utf8'),
+  });
+
+  await expect(rail.getByRole('status')).toHaveText('Respaldo restaurado: 1 película y 0 listas.');
+  stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cineRadarCollection')));
+  expect(Object.keys(stored.moviesById)).toEqual(['99']);
+  expect(stored.entriesById['99'].note).toBe('Clásico');
+});
+
+test('importar JSON corrupto o con versión inválida muestra error y conserva la colección', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'cineRadarCollection',
+      JSON.stringify({
+        version: 1,
+        moviesById: {
+          '1': { id: 1, title: 'Intacta', poster_path: '/i.jpg', vote_average: 8.0, release_date: '2024-01-01' },
+        },
+        entriesById: {
+          '1': { favorite: true, status: null, rating: null, note: 'No borrar', updatedAt: 100 },
+        },
+        lists: {},
+      })
+    );
+  });
+
+  await page.goto(`${baseURL}/coleccion`);
+  const rail = page.getByRole('complementary', { name: 'Mis listas' });
+  const fileInput = rail.getByLabel('Importar archivo de respaldo JSON');
+
+  await fileInput.setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{ roto', 'utf8'),
+  });
+  await expect(rail.getByRole('alert')).toHaveText('El archivo no contiene un JSON válido.');
+
+  await fileInput.setInputFiles({
+    name: 'wrong-version.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ version: 99, moviesById: {} }), 'utf8'),
+  });
+  await expect(rail.getByRole('alert')).toHaveText(
+    'El archivo no tiene un formato de respaldo de CineRadar válido.'
+  );
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cineRadarCollection')));
+  expect(stored.entriesById['1'].note).toBe('No borrar');
 });

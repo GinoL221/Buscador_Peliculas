@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createCustomList,
   deleteCustomList,
+  exportCollectionBackup,
   getCollectionCounts,
   getListsForMovie,
   getMovieEntry,
   getOrderedLists,
+  importCollectionBackup,
   loadCollection,
   saveCollection,
+  setMovieNote,
   setMovieRating,
   toggleFavorite as toggleFavoriteInCollection,
   toggleMovieInList as toggleMovieInCollectionList,
@@ -38,6 +41,24 @@ export function useCollection() {
 
   const rateMovie = useCallback((movie, rating) => {
     setCollection((prev) => setMovieRating(prev, movie, rating));
+  }, []);
+
+  const setNote = useCallback((movie, note) => {
+    setCollection((prev) => setMovieNote(prev, movie, note));
+  }, []);
+
+  const exportBackup = useCallback(
+    () => exportCollectionBackup(collectionRef.current),
+    []
+  );
+
+  const importBackup = useCallback((rawInput, options) => {
+    const result = importCollectionBackup(collectionRef.current, rawInput, options);
+    if (!result.error) {
+      collectionRef.current = result.state;
+      setCollection(result.state);
+    }
+    return { error: result.error, summary: result.summary };
   }, []);
 
   const createList = useCallback((name, movieToAdd = null) => {
@@ -90,8 +111,11 @@ export function useCollection() {
     toggleWatchlist,
     toggleWatched,
     rateMovie,
+    setNote,
     createList,
     deleteList,
     toggleMovieInList,
+    exportBackup,
+    importBackup,
   };
 }

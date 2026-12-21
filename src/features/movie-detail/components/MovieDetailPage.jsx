@@ -32,6 +32,7 @@ export const MovieDetailPage = ({
   onToggleWatchlist,
   onToggleWatched,
   onRateMovie,
+  onSaveNote,
   onToggleMovieInList,
   onCreateList,
   onBack,
@@ -243,6 +244,7 @@ export const MovieDetailPage = ({
                       onToggleWatchlist={onToggleWatchlist}
                       onToggleWatched={onToggleWatched}
                       onRateMovie={onRateMovie}
+                      onSaveNote={onSaveNote}
                       onToggleMovieInList={onToggleMovieInList}
                       onCreateList={onCreateList}
                     />

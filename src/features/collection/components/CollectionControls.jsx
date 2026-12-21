@@ -1,6 +1,16 @@
 /* eslint-disable react/prop-types */
-import { useId, useState } from "react";
-import { BookmarkIcon, CheckCircleIcon, ChevronRightIcon, ListIcon, PlusIcon } from "../../../shared/components/Icons";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  BookmarkIcon,
+  CheckCircleIcon,
+  ChevronRightIcon,
+  ListIcon,
+  NoteIcon,
+  PlusIcon,
+} from "../../../shared/components/Icons";
+import { MAX_NOTE_LENGTH } from "../utils/collectionStore";
+
+const NOTE_SAVE_DELAY_MS = 400;
 
 export const CollectionControls = ({
   movie,
@@ -11,23 +21,89 @@ export const CollectionControls = ({
   onToggleWatchlist,
   onToggleWatched,
   onRateMovie,
+  onSaveNote,
   onToggleMovieInList,
   onCreateList,
 }) => {
   const ratingId = useId();
   const listInputId = useId();
+  const noteId = useId();
+
+  const movieId = movie?.id ?? null;
+  const savedNote = typeof entry?.note === "string" ? entry.note : "";
+
   const [newListName, setNewListName] = useState("");
   const [listError, setListError] = useState("");
+  const [draftNote, setDraftNote] = useState(savedNote);
+  const [noteStatus, setNoteStatus] = useState("idle");
+
+  const noteTimerRef = useRef(null);
+  const pendingSaveRef = useRef(null);
+  const latestOnSaveNoteRef = useRef(onSaveNote);
+  latestOnSaveNoteRef.current = onSaveNote;
+
+  const flushPendingNote = useCallback(() => {
+    if (noteTimerRef.current !== null) {
+      clearTimeout(noteTimerRef.current);
+      noteTimerRef.current = null;
+    }
+    const pending = pendingSaveRef.current;
+    pendingSaveRef.current = null;
+    if (pending?.movie) {
+      latestOnSaveNoteRef.current?.(pending.movie, pending.draft);
+    }
+  }, []);
+
+  useEffect(() => {
+    setDraftNote(savedNote);
+    setNoteStatus("idle");
+    return () => {
+      flushPendingNote();
+    };
+    // Only reset draft when switching movies; external savedNote updates are handled below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [movieId, flushPendingNote]);
+
+  useEffect(() => {
+    if (noteTimerRef.current === null && pendingSaveRef.current === null) {
+      setDraftNote(savedNote);
+    }
+  }, [savedNote]);
 
   if (!movie) return null;
 
   const isWatchlist = entry?.status === "watchlist";
   const isWatched = entry?.status === "watched";
   const rating = typeof entry?.rating === "number" ? entry.rating : 0;
+  const hasNote = draftNote.trim().length > 0;
 
   const handleRatingChange = ({ target }) => {
     const val = Number(target.value);
     onRateMovie?.(movie, val === 0 ? null : val);
+  };
+
+  const handleNoteChange = ({ target }) => {
+    const nextValue = target.value.slice(0, MAX_NOTE_LENGTH);
+    setDraftNote(nextValue);
+    setNoteStatus("saving");
+    pendingSaveRef.current = { movie, draft: nextValue };
+
+    if (noteTimerRef.current !== null) {
+      clearTimeout(noteTimerRef.current);
+    }
+
+    noteTimerRef.current = setTimeout(() => {
+      flushPendingNote();
+      setNoteStatus(nextValue.trim() ? "saved" : "idle");
+    }, NOTE_SAVE_DELAY_MS);
+  };
+
+  const handleNoteBlur = () => {
+    if (noteTimerRef.current !== null || pendingSaveRef.current !== null) {
+      const hasContent = draftNote.trim().length > 0;
+      flushPendingNote();
+      setNoteStatus(hasContent ? "saved" : "idle");
+    }
   };
 
   const handleCreateSubmit = (event) => {
@@ -96,6 +172,43 @@ export const CollectionControls = ({
     </div>
   );
 
+  const noteStatusLabel =
+    noteStatus === "saving"
+      ? "Guardando..."
+      : noteStatus === "saved"
+        ? "Guardada"
+        : "";
+
+  const noteContent = (
+    <div className="personal-note-body">
+      <div className="personal-note-head">
+        <label htmlFor={noteId} className="detail-label">
+          Mi nota
+        </label>
+        <div className="personal-note-meta">
+          {noteStatusLabel && (
+            <span className="personal-note-status" role="status">
+              {noteStatusLabel}
+            </span>
+          )}
+          <span className="personal-note-count">
+            {draftNote.length} / {MAX_NOTE_LENGTH}
+          </span>
+        </div>
+      </div>
+      <textarea
+        id={noteId}
+        className="personal-note-textarea"
+        rows={compact ? 3 : 4}
+        maxLength={MAX_NOTE_LENGTH}
+        placeholder="Escribí una nota personal sobre esta película..."
+        value={draftNote}
+        onChange={handleNoteChange}
+        onBlur={handleNoteBlur}
+      />
+    </div>
+  );
+
   return (
     <div className={`collection-controls${compact ? " is-compact" : ""}`}>
       <div className="collection-status-row" role="group" aria-label="Estado de visualización">
@@ -161,24 +274,39 @@ export const CollectionControls = ({
       </div>
 
       {compact ? (
-        <details className="collection-lists-disclosure">
-          <summary className="collection-lists-summary">
-            <ListIcon size={15} />
-            <span>
-              Listas{movieListIds.length > 0 ? ` (${movieListIds.length})` : ""}
-            </span>
-            <ChevronRightIcon size={15} className="collection-lists-chevron" />
-          </summary>
-          {listsContent}
-        </details>
+        <>
+          <details className="collection-lists-disclosure">
+            <summary className="collection-lists-summary">
+              <ListIcon size={15} />
+              <span>
+                Listas{movieListIds.length > 0 ? ` (${movieListIds.length})` : ""}
+              </span>
+              <ChevronRightIcon size={15} className="collection-lists-chevron" />
+            </summary>
+            {listsContent}
+          </details>
+
+          <details className="collection-lists-disclosure">
+            <summary className="collection-lists-summary">
+              <NoteIcon size={15} />
+              <span>Nota personal{hasNote ? " · Guardada" : ""}</span>
+              <ChevronRightIcon size={15} className="collection-lists-chevron" />
+            </summary>
+            {noteContent}
+          </details>
+        </>
       ) : (
-        <div className="collection-lists-section">
-          <div className="collection-lists-heading">
-            <ListIcon size={15} />
-            <span className="detail-label">Mis listas</span>
+        <>
+          <div className="collection-lists-section">
+            <div className="collection-lists-heading">
+              <ListIcon size={15} />
+              <span className="detail-label">Mis listas</span>
+            </div>
+            {listsContent}
           </div>
-          {listsContent}
-        </div>
+
+          <div className="personal-note-section">{noteContent}</div>
+        </>
       )}
     </div>
   );

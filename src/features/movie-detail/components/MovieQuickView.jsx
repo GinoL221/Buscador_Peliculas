@@ -24,6 +24,7 @@ export const MovieQuickView = ({
   onToggleWatchlist,
   onToggleWatched,
   onRateMovie,
+  onSaveNote,
   onToggleMovieInList,
   onCreateList,
   onOpenFullDetail,
@@ -253,6 +254,7 @@ export const MovieQuickView = ({
                 onToggleWatchlist={onToggleWatchlist}
                 onToggleWatched={onToggleWatched}
                 onRateMovie={onRateMovie}
+                onSaveNote={onSaveNote}
                 onToggleMovieInList={onToggleMovieInList}
                 onCreateList={onCreateList}
               />

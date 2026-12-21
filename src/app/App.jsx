@@ -38,6 +38,7 @@ const MovieDetailRoute = ({
   onToggleWatchlist,
   onToggleWatched,
   onRateMovie,
+  onSaveNote,
   onToggleMovieInList,
   onCreateList,
   onBack,
@@ -69,6 +70,7 @@ const MovieDetailRoute = ({
       onToggleWatchlist={onToggleWatchlist}
       onToggleWatched={onToggleWatched}
       onRateMovie={onRateMovie}
+      onSaveNote={onSaveNote}
       onToggleMovieInList={onToggleMovieInList}
       onCreateList={onCreateList}
       onBack={onBack}
@@ -161,9 +163,12 @@ export const App = () => {
     toggleWatchlist,
     toggleWatched,
     rateMovie,
+    setNote,
     createList,
     deleteList,
     toggleMovieInList,
+    exportBackup,
+    importBackup,
   } = useCollection();
 
   const {
@@ -302,6 +307,8 @@ export const App = () => {
                 onToggleFavorite={toggleFavorite}
                 onCreateList={createList}
                 onDeleteList={deleteList}
+                onExportBackup={exportBackup}
+                onImportBackup={importBackup}
                 onExplore={() => navigate("/")}
               />
             }
@@ -318,6 +325,7 @@ export const App = () => {
                 onToggleWatchlist={toggleWatchlist}
                 onToggleWatched={toggleWatched}
                 onRateMovie={rateMovie}
+                onSaveNote={setNote}
                 onToggleMovieInList={toggleMovieInList}
                 onCreateList={createList}
                 onBack={navigateBackToCatalog}
@@ -340,6 +348,7 @@ export const App = () => {
         onToggleWatchlist={toggleWatchlist}
         onToggleWatched={toggleWatched}
         onRateMovie={rateMovie}
+        onSaveNote={setNote}
         onToggleMovieInList={toggleMovieInList}
         onCreateList={createList}
         onOpenFullDetail={navigateToMovie}

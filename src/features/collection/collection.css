@@ -569,6 +569,114 @@
   color: var(--text-muted);
 }
 
+/* Personal movie notes (Quick View & Detail page) */
+.personal-note-section {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.personal-note-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.collection-lists-disclosure .personal-note-body {
+  padding-top: 10px;
+}
+
+.personal-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.personal-note-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.personal-note-status {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.personal-note-count {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.personal-note-textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  resize: vertical;
+  transition: border-color var(--transition-fast);
+}
+
+.personal-note-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.personal-note-textarea:hover {
+  border-color: rgba(245, 239, 230, 0.32);
+}
+
+.personal-note-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Local JSON backup controls inside Mis listas rail */
+.collection-backup-section {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.collection-backup-select {
+  width: 100%;
+}
+
+.collection-backup-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.collection-backup-btn {
+  padding: 0 10px;
+  font-size: 0.875rem;
+  justify-content: center;
+}
+
+.collection-backup-warning {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--accent);
+}
+
+.collection-backup-status {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
 @media (max-width: 1120px) {
   .collection-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

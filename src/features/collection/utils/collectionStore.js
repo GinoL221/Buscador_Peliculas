@@ -1,11 +1,13 @@
 export const COLLECTION_STORAGE_KEY = "cineRadarCollection";
 export const LEGACY_FAVORITES_KEY = "cineRadarFavorites";
 export const COLLECTION_VERSION = 1;
+export const MAX_NOTE_LENGTH = 500;
 
 export const EMPTY_ENTRY = Object.freeze({
   favorite: false,
   status: null,
   rating: null,
+  note: "",
   updatedAt: 0,
 });
 
@@ -43,10 +45,16 @@ function normalizeRating(rawRating) {
   return num;
 }
 
+function normalizeNote(rawNote) {
+  if (typeof rawNote !== "string") return "";
+  return rawNote.replace(/\r\n/g, "\n").trim().slice(0, MAX_NOTE_LENGTH);
+}
+
 function sanitizeEntry(raw) {
   if (!raw || typeof raw !== "object") return null;
   const favorite = Boolean(raw.favorite);
   const rating = normalizeRating(raw.rating);
+  const note = normalizeNote(raw.note);
   let status =
     raw.status === "watchlist" || raw.status === "watched" ? raw.status : null;
 
@@ -58,8 +66,8 @@ function sanitizeEntry(raw) {
   const updatedAt =
     typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0;
 
-  if (!favorite && !status && rating === null) return null;
-  return { favorite, status, rating, updatedAt };
+  if (!favorite && !status && rating === null && note === "") return null;
+  return { favorite, status, rating, note, updatedAt };
 }
 
 function sanitizeCollection(raw) {
@@ -160,6 +168,7 @@ function migrateLegacyFavorites(rawFavorites) {
       favorite: true,
       status: null,
       rating: null,
+      note: "",
       updatedAt: now + index,
     };
   });
@@ -251,14 +260,19 @@ function updateMovieEntry(state, movie, updater) {
   const nextEntries = { ...state.entriesById };
   const nextMovies = { ...state.moviesById };
 
+  const normalizedNote = normalizeNote(updated.note);
   const shouldKeepEntry =
-    updated.favorite || updated.status !== null || updated.rating !== null;
+    updated.favorite ||
+    updated.status !== null ||
+    updated.rating !== null ||
+    normalizedNote !== "";
 
   if (shouldKeepEntry) {
     nextEntries[snap.id] = {
       favorite: Boolean(updated.favorite),
       status: updated.status,
       rating: updated.rating,
+      note: normalizedNote,
       updatedAt: Date.now(),
     };
     nextMovies[snap.id] = { ...(nextMovies[snap.id] || {}), ...snap };
@@ -319,6 +333,178 @@ export function setMovieRating(state, movie, rawRating) {
       rating: normalized,
     };
   });
+}
+
+export function setMovieNote(state, movie, rawNote) {
+  const normalized = normalizeNote(rawNote);
+  const snap = toMovieSnapshot(movie);
+  if (!snap) return state;
+
+  const existing = state.entriesById[snap.id] || EMPTY_ENTRY;
+  if (normalizeNote(existing.note) === normalized) {
+    return state;
+  }
+
+  return updateMovieEntry(state, movie, (entry) => ({
+    ...entry,
+    note: normalized,
+  }));
+}
+
+function mergeMovieSnapshots(base, incoming) {
+  return {
+    id: incoming.id,
+    title: incoming.title || base.title || "",
+    original_title: incoming.original_title || base.original_title || "",
+    poster_path: incoming.poster_path || base.poster_path || "",
+    backdrop_path: incoming.backdrop_path || base.backdrop_path || "",
+    vote_average: incoming.vote_average > 0 ? incoming.vote_average : base.vote_average || 0,
+    release_date: incoming.release_date || base.release_date || "",
+    overview: incoming.overview || base.overview || "",
+    original_language: incoming.original_language || base.original_language || "",
+  };
+}
+
+export function exportCollectionBackup(state) {
+  return {
+    app: "CineRadar",
+    exportedAt: new Date().toISOString(),
+    collection: sanitizeCollection(state) || createEmptyCollection(),
+  };
+}
+
+export function parseCollectionBackup(rawInput) {
+  let parsed = rawInput;
+  if (typeof rawInput === "string") {
+    try {
+      parsed = JSON.parse(rawInput);
+    } catch {
+      return { collection: null, error: "El archivo no contiene un JSON válido." };
+    }
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    return {
+      collection: null,
+      error: "El archivo no tiene un formato de respaldo de CineRadar válido.",
+    };
+  }
+
+  const candidate =
+    parsed.collection && typeof parsed.collection === "object"
+      ? parsed.collection
+      : parsed;
+
+  const sanitized = sanitizeCollection(candidate);
+  if (!sanitized) {
+    return {
+      collection: null,
+      error: "El archivo no tiene un formato de respaldo de CineRadar válido.",
+    };
+  }
+
+  return { collection: sanitized, error: "" };
+}
+
+export function mergeCollections(current, incoming) {
+  const base = sanitizeCollection(current) || createEmptyCollection();
+  const next = sanitizeCollection(incoming) || createEmptyCollection();
+
+  const moviesById = { ...base.moviesById };
+  for (const [idKey, movie] of Object.entries(next.moviesById)) {
+    moviesById[idKey] = moviesById[idKey]
+      ? mergeMovieSnapshots(moviesById[idKey], movie)
+      : movie;
+  }
+
+  const entriesById = { ...base.entriesById };
+  for (const [idKey, incomingEntry] of Object.entries(next.entriesById)) {
+    const existingEntry = entriesById[idKey];
+    if (!existingEntry) {
+      entriesById[idKey] = incomingEntry;
+      continue;
+    }
+
+    const incomingIsNewer = (incomingEntry.updatedAt || 0) >= (existingEntry.updatedAt || 0);
+    const newer = incomingIsNewer ? incomingEntry : existingEntry;
+    const older = incomingIsNewer ? existingEntry : incomingEntry;
+    const rating = newer.rating;
+    const status = rating !== null ? "watched" : newer.status;
+    const note = newer.note || older.note || "";
+
+    entriesById[idKey] = {
+      favorite: newer.favorite,
+      status,
+      rating,
+      note,
+      updatedAt: newer.updatedAt,
+    };
+  }
+
+  const lists = { ...base.lists };
+  const listIdByName = new Map();
+  for (const [listId, list] of Object.entries(lists)) {
+    listIdByName.set(list.name.trim().toLowerCase(), listId);
+  }
+
+  for (const incomingList of Object.values(next.lists)) {
+    const normalizedName = incomingList.name.trim().toLowerCase();
+    const matchedId = listIdByName.get(normalizedName);
+
+    if (matchedId) {
+      const target = lists[matchedId];
+      lists[matchedId] = {
+        ...target,
+        movieIds: Array.from(new Set([...target.movieIds, ...incomingList.movieIds])),
+      };
+      continue;
+    }
+
+    const targetId = lists[incomingList.id]
+      ? generateListId(incomingList.name, lists)
+      : incomingList.id;
+
+    lists[targetId] = {
+      ...incomingList,
+      id: targetId,
+    };
+    listIdByName.set(normalizedName, targetId);
+  }
+
+  return pruneOrphans({
+    version: COLLECTION_VERSION,
+    moviesById,
+    entriesById,
+    lists,
+  });
+}
+
+export function importCollectionBackup(currentState, rawInput, { mode = "merge" } = {}) {
+  const parsed = parseCollectionBackup(rawInput);
+  if (parsed.error || !parsed.collection) {
+    return {
+      state: currentState,
+      error: parsed.error || "No pudimos importar el respaldo.",
+      summary: null,
+    };
+  }
+
+  const resolvedMode = mode === "replace" ? "replace" : "merge";
+  const nextState =
+    resolvedMode === "replace"
+      ? parsed.collection
+      : mergeCollections(currentState, parsed.collection);
+
+  return {
+    state: nextState,
+    error: "",
+    summary: {
+      mode: resolvedMode,
+      moviesCount: Object.keys(nextState.moviesById).length,
+      listsCount: Object.keys(nextState.lists).length,
+      importedMoviesCount: Object.keys(parsed.collection.moviesById).length,
+    },
+  };
 }
 
 function generateListId(name, existingLists) {
