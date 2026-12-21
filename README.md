@@ -40,8 +40,8 @@ https://peliradar.netlify.app/
 
 ## ✨ Funcionalidades principales
 
-- Búsqueda por nombre, género, año, calificación y orden.
-- Filtros avanzados y combinables.
+- Búsqueda por nombre, género, año, calificación y orden. Al escribir un título, la búsqueda comienza tras 300 ms sin cambios; Enter o Buscar la ejecutan de inmediato. Las respuestas de búsquedas anteriores se ignoran al editar o borrar el título.
+- Los filtros de año, género, calificación y orden se aplican al seleccionarlos. Limpiar Filtros conserva el título buscado. Sin título ni filtros activos, vuelve la portada.
 - Vista responsive para móvil y tablet.
 - Expansión de detalles con trailer, géneros, elenco y link a IMDB.
 - Overlay de título y calificación en todas las tarjetas (incluido el inicio).

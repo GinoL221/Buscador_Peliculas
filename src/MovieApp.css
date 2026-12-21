@@ -84,7 +84,6 @@
 /* Botones principales (incluye favoritos) */
 .search-button,
 .filter-toggle-btn,
-.apply-filters-btn,
 .clear-filters-btn,
 .close-btn,
 .favorites-toggle-btn {
@@ -102,8 +101,7 @@
   padding: 10px 14px;
   font-size: 13px;
 }
-.search-button,
-.apply-filters-btn {
+.search-button {
   background: linear-gradient(
     135deg,
     var(--primary-purple),
@@ -119,8 +117,7 @@
   margin-top: 20px;
   align-self: flex-start;
 }
-.search-button:hover,
-.apply-filters-btn:hover {
+.search-button:hover {
   background: linear-gradient(
     135deg,
     var(--secondary-purple),
@@ -625,7 +622,6 @@ input[type="text"]::placeholder {
 /* Botones principales (incluye favoritos) */
 .search-button,
 .filter-toggle-btn,
-.apply-filters-btn,
 .clear-filters-btn,
 .close-btn,
 .favorites-toggle-btn {
@@ -640,8 +636,7 @@ input[type="text"]::placeholder {
   box-shadow: var(--shadow);
 }
 
-.search-button,
-.apply-filters-btn {
+.search-button {
   background: linear-gradient(
     135deg,
     var(--primary-purple),
@@ -660,8 +655,7 @@ input[type="text"]::placeholder {
   align-self: flex-start;
 }
 
-.search-button:hover,
-.apply-filters-btn:hover {
+.search-button:hover {
   background: linear-gradient(
     135deg,
     var(--secondary-purple),
@@ -1203,7 +1197,6 @@ input[type="text"]::placeholder {
   }
   .search-button,
   .filter-toggle-btn,
-  .apply-filters-btn,
   .clear-filters-btn,
   .close-btn {
     padding: 8px 10px;

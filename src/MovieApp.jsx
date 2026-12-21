@@ -7,6 +7,17 @@ import {
   fetchExternalIds,
 } from "./tmdb-helpers";
 
+const SEARCH_DELAY_MS = 300;
+const DEFAULT_FILTERS = {
+  genre: "",
+  year: "",
+  rating: "",
+  sortBy: "popularity.desc",
+};
+
+const hasActiveFilters = (filters) =>
+  Object.keys(DEFAULT_FILTERS).some((key) => filters[key] !== DEFAULT_FILTERS[key]);
+
 export const MovieApp = () => {
   const [favorites, setFavorites] = useState(() => {
     const favs = localStorage.getItem("cineRadarFavorites");
@@ -17,12 +28,7 @@ export const MovieApp = () => {
   const [search, setSearch] = useState("");
   const [movieList, setMovieList] = useState([]);
   const [selectedMovie, setSelectedMovie] = useState(null);
-  const [filters, setFilters] = useState({
-    genre: "",
-    year: "",
-    rating: "",
-    sortBy: "popularity.desc",
-  });
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [homeMovies, setHomeMovies] = useState({
     trending: [],
@@ -33,6 +39,10 @@ export const MovieApp = () => {
   const [isSearchActive, setIsSearchActive] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const expansionRef = useRef(null);
+  const searchTimerRef = useRef(null);
+  const searchGenerationRef = useRef(0);
+
+  useEffect(() => () => clearTimeout(searchTimerRef.current), []);
 
   // Estado para detalles extra
   const [extraDetails, setExtraDetails] = useState({
@@ -143,21 +153,39 @@ export const MovieApp = () => {
   };
 
   const handleInputChange = ({ target }) => {
-    setSearch(target.value);
-    console.log(target.value);
-  };
+    const { value, form } = target;
+    searchGenerationRef.current += 1;
+    setSearch(value);
+    clearTimeout(searchTimerRef.current);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    if (showFavorites) setShowFavorites(false);
-    if (search.trim() || Object.values(filters).some((filter) => filter)) {
-      setIsSearchActive(true);
-      fetchMovies();
+    if (!value.trim()) {
+      updateResults(value, filters);
+      return;
     }
+
+    // Usar el mismo envío que Enter y Buscar, con los filtros vigentes.
+    searchTimerRef.current = setTimeout(() => form.requestSubmit(), SEARCH_DELAY_MS);
   };
 
-  // Modificar fetchMovies para manejar errores y sin resultados
-  const fetchMovies = async () => {
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    // Un envío explícito vacío permite explorar el catálogo.
+    fetchMovies(search, filters);
+  };
+
+  const updateResults = (title, nextFilters) => {
+    if (!title.trim() && !hasActiveFilters(nextFilters)) {
+      resetToHome();
+      return;
+    }
+    fetchMovies(title, nextFilters);
+  };
+
+  const fetchMovies = async (search, filters) => {
+    clearTimeout(searchTimerRef.current);
+    setShowFavorites(false);
+    setIsSearchActive(true);
+    const generation = ++searchGenerationRef.current;
     try {
       setErrorMsg("");
       let url;
@@ -228,7 +256,7 @@ export const MovieApp = () => {
           );
         }
       }
-      if (!filters.genre && !filters.year && search.trim()) {
+      if (search.trim()) {
         if (filters.sortBy === "vote_average.desc") {
           results.sort((a, b) => b.vote_average - a.vote_average);
         } else if (filters.sortBy === "release_date.desc") {
@@ -244,6 +272,7 @@ export const MovieApp = () => {
       const filteredResults = results.filter(
         (movie) => movie.poster_path && movie.poster_path !== ""
       );
+      if (generation !== searchGenerationRef.current) return;
       setMovieList(filteredResults);
       setSelectedMovie(null);
       if (results.length === 0) {
@@ -251,6 +280,7 @@ export const MovieApp = () => {
       }
       console.log(results);
     } catch (error) {
+      if (generation !== searchGenerationRef.current) return;
       setErrorMsg(
         "Ocurrió un error al buscar películas. Verifica tu conexión o intenta más tarde."
       );
@@ -258,11 +288,13 @@ export const MovieApp = () => {
     }
   };
 
+  const applyFilters = (nextFilters) => {
+    setFilters(nextFilters);
+    updateResults(search, nextFilters);
+  };
+
   const handleFilterChange = (filterType, value) => {
-    setFilters((prev) => ({
-      ...prev,
-      [filterType]: value,
-    }));
+    applyFilters({ ...filters, [filterType]: value });
   };
 
   const toggleFilters = () => {
@@ -274,16 +306,13 @@ export const MovieApp = () => {
   };
 
   const resetToHome = () => {
+    searchGenerationRef.current += 1;
+    clearTimeout(searchTimerRef.current);
     setIsSearchActive(false);
     setMovieList([]);
     setSelectedMovie(null);
     setSearch("");
-    setFilters({
-      genre: "",
-      year: "",
-      rating: "",
-      sortBy: "popularity.desc",
-    });
+    setFilters(DEFAULT_FILTERS);
   };
 
   // Efecto para hacer scroll a la expansión cuando se selecciona una película
@@ -597,6 +626,8 @@ export const MovieApp = () => {
         <button
           className="favorites-toggle-btn"
           onClick={() => {
+            searchGenerationRef.current += 1;
+            clearTimeout(searchTimerRef.current);
             setShowFavorites((v) => {
               const next = !v;
               if (next) {
@@ -750,26 +781,11 @@ export const MovieApp = () => {
           </div>
 
           <div className="filter-actions">
-            <button className="apply-filters-btn" onClick={fetchMovies}>
-              Aplicar Filtros
-            </button>
             <button
+              type="button"
               className="clear-filters-btn"
               onClick={() => {
-                setFilters({
-                  genre: "",
-                  year: "",
-                  rating: "",
-                  sortBy: "popularity.desc",
-                });
-                // Esperar un momento para que se actualice el estado y luego buscar
-                setTimeout(() => {
-                  if (search.trim()) {
-                    fetchMovies();
-                  } else {
-                    setMovieList([]);
-                  }
-                }, 100);
+                if (hasActiveFilters(filters)) applyFilters(DEFAULT_FILTERS);
               }}
             >
               Limpiar Filtros
