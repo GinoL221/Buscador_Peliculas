@@ -1,14 +1,8 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useId, useRef, useState } from "react";
-import {
-  fetchExternalIds,
-  fetchMovieCredits,
-  fetchMovieDetails,
-  fetchMovieVideos,
-} from "../tmdb-helpers";
+import { useMovieDetails } from "../hooks/useMovieDetails";
 import { formatRuntime } from "../utils/format";
 import { getMoviePath, isModifiedClick } from "../utils/routing";
-import { selectMovieTrailers } from "../utils/trailers";
 import { CollectionControls } from "./CollectionControls";
 import {
   CloseIcon,
@@ -17,20 +11,6 @@ import {
   PlayIcon,
   StarIcon,
 } from "./Icons";
-
-const EMPTY_TRAILERS = {
-  original: null,
-  latam: null,
-};
-
-const EMPTY_DETAILS = {
-  genres: [],
-  cast: [],
-  trailers: EMPTY_TRAILERS,
-  imdb: null,
-  runtime: null,
-  tagline: "",
-};
 
 let supportsDisplayTransitionCache;
 
@@ -92,12 +72,27 @@ export const MovieQuickView = ({
   const dialogRef = useRef(null);
   const titleId = useId();
   const [posterError, setPosterError] = useState(false);
-  const [details, setDetails] = useState(EMPTY_DETAILS);
-  const [detailsLoading, setDetailsLoading] = useState(false);
-  const [detailsError, setDetailsError] = useState(false);
 
   const movieId = movie?.id ?? null;
-  const movieOriginalLanguage = movie?.original_language || "";
+
+  const {
+    movie: fetchedMovie,
+    credits,
+    trailers,
+    imdbUrl,
+    loading: detailsLoading,
+    error: detailsErrorMessage,
+  } = useMovieDetails(movieId, {
+    initialMovie: movie,
+    includeExtended: false,
+    castLimit: 6,
+  });
+
+  const detailsError = Boolean(detailsErrorMessage);
+  const genres = Array.isArray(fetchedMovie?.genres) ? fetchedMovie.genres : [];
+  const runtime = typeof fetchedMovie?.runtime === "number" ? fetchedMovie.runtime : null;
+  const tagline = typeof fetchedMovie?.tagline === "string" ? fetchedMovie.tagline : "";
+  const cast = credits.cast;
 
   useEffect(() => {
     setPosterError(false);
@@ -171,77 +166,6 @@ export const MovieQuickView = ({
     };
   }, [onClose]);
 
-  // Abort in-flight requests and ignore late/aborted responses on movie change or close.
-  useEffect(() => {
-    if (movieId === null) {
-      setDetails(EMPTY_DETAILS);
-      setDetailsLoading(false);
-      setDetailsError(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    const { signal } = controller;
-
-    setDetails(EMPTY_DETAILS);
-    setDetailsLoading(true);
-    setDetailsError(false);
-
-    (async () => {
-      try {
-        const [movieData, credits, initialVideos, external] = await Promise.all([
-          fetchMovieDetails(movieId, "es-ES", { signal }),
-          fetchMovieCredits(movieId, "es-ES", { signal }),
-          fetchMovieVideos(movieId, { originalLanguage: movieOriginalLanguage, signal }),
-          fetchExternalIds(movieId, { signal }),
-        ]);
-
-        if (signal.aborted) return;
-
-        const resolvedOriginalLanguage =
-          (typeof movieData?.original_language === "string" && movieData.original_language) ||
-          movieOriginalLanguage;
-        const normalizedOrig = resolvedOriginalLanguage.trim().toLowerCase();
-
-        let videos = initialVideos;
-        if (
-          !movieOriginalLanguage &&
-          normalizedOrig &&
-          normalizedOrig !== "es" &&
-          normalizedOrig !== "en"
-        ) {
-          videos = await fetchMovieVideos(movieId, {
-            originalLanguage: normalizedOrig,
-            signal,
-          });
-          if (signal.aborted) return;
-        }
-
-        const trailers = selectMovieTrailers(videos?.results, resolvedOriginalLanguage);
-
-        setDetails({
-          genres: Array.isArray(movieData?.genres) ? movieData.genres : [],
-          cast: Array.isArray(credits?.cast) ? credits.cast.slice(0, 6) : [],
-          trailers,
-          imdb: external?.imdb_id ? `https://www.imdb.com/title/${external.imdb_id}` : null,
-          runtime: typeof movieData?.runtime === "number" ? movieData.runtime : null,
-          tagline: typeof movieData?.tagline === "string" ? movieData.tagline : "",
-        });
-      } catch (error) {
-        if (error?.name === "AbortError" || signal.aborted) return;
-        setDetailsError(true);
-      } finally {
-        if (!signal.aborted) {
-          setDetailsLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      controller.abort();
-    };
-  }, [movieId, movieOriginalLanguage]);
-
   const requestClose = () => {
     const dialog = dialogRef.current;
     if (dialog) {
@@ -251,7 +175,7 @@ export const MovieQuickView = ({
 
   const title = movie?.title || movie?.original_title || "";
   const releaseYear = movie?.release_date ? movie.release_date.slice(0, 4) : "—";
-  const runtimeLabel = formatRuntime(details.runtime) || "—";
+  const runtimeLabel = formatRuntime(runtime) || "—";
   const ratingLabel =
     typeof movie?.vote_average === "number" && movie.vote_average > 0
       ? `${movie.vote_average.toFixed(1)} / 10`
@@ -303,7 +227,7 @@ export const MovieQuickView = ({
                 {title}
               </h1>
 
-              {details.tagline && <p className="quick-view-tagline">{details.tagline}</p>}
+              {tagline && <p className="quick-view-tagline">{tagline}</p>}
 
               <div className="qv-ledger">
                 <div className="qv-ledger-cell qv-ledger-cell--accent">
@@ -334,9 +258,9 @@ export const MovieQuickView = ({
                   No pudimos cargar los detalles adicionales de esta película.
                 </p>
               ) : (
-                details.genres.length > 0 && (
+                genres.length > 0 && (
                   <ul className="genre-list" aria-label="Géneros">
-                    {details.genres.map((genre) => (
+                    {genres.map((genre) => (
                       <li key={genre.id} className="genre-tag">
                         {genre.name}
                       </li>
@@ -353,8 +277,8 @@ export const MovieQuickView = ({
                 <div className="quick-view-cast">
                   <span className="detail-label">Elenco principal</span>
                   <p>
-                    {details.cast.length > 0
-                      ? details.cast.map((actor) => actor.name).join(", ")
+                    {cast.length > 0
+                      ? cast.map((actor) => actor.name).join(", ")
                       : "No disponible"}
                   </p>
                 </div>
@@ -401,9 +325,9 @@ export const MovieQuickView = ({
                   <span>{favorite ? "En favoritos" : "Agregar a favoritos"}</span>
                 </button>
 
-                {details.imdb && (
+                {imdbUrl && (
                   <a
-                    href={details.imdb}
+                    href={imdbUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-secondary"
@@ -413,9 +337,9 @@ export const MovieQuickView = ({
                   </a>
                 )}
 
-                {details.trailers.original && (
+                {trailers.original && (
                   <a
-                    href={details.trailers.original.url}
+                    href={trailers.original.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-secondary"
@@ -425,9 +349,9 @@ export const MovieQuickView = ({
                   </a>
                 )}
 
-                {details.trailers.latam && (
+                {trailers.latam && (
                   <a
-                    href={details.trailers.latam.url}
+                    href={trailers.latam.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-secondary"

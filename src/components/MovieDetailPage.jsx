@@ -1,20 +1,12 @@
 /* eslint-disable react/prop-types */
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import {
-  fetchExternalIds,
-  fetchMovieCredits,
-  fetchMovieDetails,
-  fetchMovieRecommendations,
-  fetchMovieVideos,
-  fetchWatchProviders,
-} from "../tmdb-helpers";
+import { useEffect, useId, useRef, useState } from "react";
+import { useMovieDetails } from "../hooks/useMovieDetails";
 import {
   formatLanguageName,
   formatReleaseDate,
   formatRuntime,
   formatVoteCount,
 } from "../utils/format";
-import { selectMovieTrailers } from "../utils/trailers";
 import { CollectionControls } from "./CollectionControls";
 import {
   ArrowLeftIcon,
@@ -45,8 +37,6 @@ const PROVIDER_GROUPS = [
   { key: "buy", label: "Compra" },
 ];
 
-const WRITER_JOBS = new Set(["Screenplay", "Writer", "Story"]);
-
 function loadWatchRegion() {
   try {
     const saved = localStorage.getItem(WATCH_REGION_STORAGE_KEY);
@@ -74,25 +64,6 @@ function uniqueProviders(list) {
     seen.add(item.provider_id);
     return true;
   });
-}
-
-function extractCrew(crew) {
-  if (!Array.isArray(crew)) return { directors: [], writers: [] };
-  const directors = Array.from(
-    new Set(
-      crew
-        .filter((member) => member?.job === "Director" && member.name)
-        .map((member) => member.name)
-    )
-  ).slice(0, 3);
-  const writers = Array.from(
-    new Set(
-      crew
-        .filter((member) => WRITER_JOBS.has(member?.job) && member.name)
-        .map((member) => member.name)
-    )
-  ).slice(0, 3);
-  return { directors, writers };
 }
 
 const CastCard = ({ member }) => {
@@ -186,161 +157,39 @@ export const MovieDetailPage = ({
 }) => {
   const regionSelectId = useId();
   const backBtnRef = useRef(null);
-  const activeControllerRef = useRef(null);
   const [watchRegion, setWatchRegion] = useState(loadWatchRegion);
   const [posterError, setPosterError] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [movieData, setMovieData] = useState(null);
-  const [credits, setCredits] = useState({ cast: [], directors: [], writers: [] });
-  const [trailers, setTrailers] = useState({ original: null, latam: null });
-  const [imdbUrl, setImdbUrl] = useState(null);
-  const [watchProviders, setWatchProviders] = useState({});
-  const [watchProvidersError, setWatchProvidersError] = useState(false);
-  const [recommendations, setRecommendations] = useState([]);
 
-  const initialOriginalLanguage = initialMovie?.original_language || "";
-  const initialMovieRef = useRef(initialMovie);
-  initialMovieRef.current = initialMovie;
-
-  const loadMovie = useCallback(
-    async (signal) => {
-      setLoading(true);
-      setError("");
-      setPosterError(false);
-      setWatchProvidersError(false);
-      setMovieData(null);
-      setCredits({ cast: [], directors: [], writers: [] });
-      setTrailers({ original: null, latam: null });
-      setImdbUrl(null);
-      setWatchProviders({});
-      setRecommendations([]);
-
-      try {
-        const [
-          detailResult,
-          creditsResult,
-          videosResult,
-          externalResult,
-          providersResult,
-          recommendationsResult,
-        ] = await Promise.allSettled([
-          fetchMovieDetails(movieId, "es-ES", { signal }),
-          fetchMovieCredits(movieId, "es-ES", { signal }),
-          fetchMovieVideos(movieId, { originalLanguage: initialOriginalLanguage, signal }),
-          fetchExternalIds(movieId, { signal }),
-          fetchWatchProviders(movieId, { signal }),
-          fetchMovieRecommendations(movieId, "es-ES", { signal }),
-        ]);
-
-        if (signal.aborted) return;
-
-        if (detailResult.status === "rejected") {
-          const reason = detailResult.reason;
-          if (reason?.name === "AbortError" || signal.aborted) return;
-          throw reason;
-        }
-
-        const rawDetail = detailResult.value || {};
-        const fallbackMovie = initialMovieRef.current;
-        const mergedMovie = {
-          ...(fallbackMovie || {}),
-          ...rawDetail,
-          id: rawDetail.id ?? fallbackMovie?.id ?? movieId,
-        };
-
-        const resolvedOriginalLanguage =
-          (typeof rawDetail.original_language === "string" && rawDetail.original_language) ||
-          initialOriginalLanguage;
-        const normalizedOrig = resolvedOriginalLanguage.trim().toLowerCase();
-
-        let videoPayload =
-          videosResult.status === "fulfilled" ? videosResult.value : null;
-
-        if (
-          !initialOriginalLanguage &&
-          normalizedOrig &&
-          normalizedOrig !== "es" &&
-          normalizedOrig !== "en"
-        ) {
-          try {
-            videoPayload = await fetchMovieVideos(movieId, {
-              originalLanguage: normalizedOrig,
-              signal,
-            });
-          } catch (videoErr) {
-            if (videoErr?.name === "AbortError" || signal.aborted) return;
-          }
-        }
-
-        if (signal.aborted) return;
-
-        const creditsValue =
-          creditsResult.status === "fulfilled" ? creditsResult.value : null;
-        const externalValue =
-          externalResult.status === "fulfilled" ? externalResult.value : null;
-        const recsValue =
-          recommendationsResult.status === "fulfilled" ? recommendationsResult.value : null;
-
-        if (providersResult.status === "fulfilled") {
-          setWatchProviders(
-            providersResult.value?.results && typeof providersResult.value.results === "object"
-              ? providersResult.value.results
-              : {}
-          );
-        } else {
-          setWatchProvidersError(true);
-        }
-
-        const crewInfo = extractCrew(creditsValue?.crew);
-        setMovieData(mergedMovie);
-        setCredits({
-          cast: Array.isArray(creditsValue?.cast) ? creditsValue.cast.slice(0, 9) : [],
-          directors: crewInfo.directors,
-          writers: crewInfo.writers,
-        });
-        setTrailers(selectMovieTrailers(videoPayload?.results, resolvedOriginalLanguage));
-        setImdbUrl(
-          externalValue?.imdb_id ? `https://www.imdb.com/title/${externalValue.imdb_id}` : null
-        );
-        setRecommendations(
-          (Array.isArray(recsValue?.results) ? recsValue.results : [])
-            .filter((item) => item && item.poster_path && item.poster_path !== "")
-            .slice(0, 12)
-        );
-        onTitleChange?.(
-          mergedMovie.title || mergedMovie.original_title || "",
-          mergedMovie.overview || ""
-        );
-      } catch (err) {
-        if (err?.name === "AbortError" || signal.aborted) return;
-        setError("No pudimos cargar la ficha completa de esta película. Verificá tu conexión o intentá de nuevo.");
-      } finally {
-        if (!signal.aborted) {
-          setLoading(false);
-        }
-      }
-    },
-    [movieId, initialOriginalLanguage, onTitleChange]
-  );
-
-  const startLoad = useCallback(() => {
-    activeControllerRef.current?.abort();
-    const controller = new AbortController();
-    activeControllerRef.current = controller;
-    loadMovie(controller.signal);
-  }, [loadMovie]);
+  const {
+    movie: movieData,
+    credits,
+    trailers,
+    imdbUrl,
+    watchProviders,
+    watchProvidersError,
+    recommendations,
+    loading,
+    error,
+    retry,
+  } = useMovieDetails(movieId, {
+    initialMovie,
+    includeExtended: true,
+    castLimit: 9,
+  });
 
   useEffect(() => {
+    setPosterError(false);
     window.scrollTo(0, 0);
     backBtnRef.current?.focus({ preventScroll: true });
-    startLoad();
+  }, [movieId]);
 
-    return () => {
-      activeControllerRef.current?.abort();
-      activeControllerRef.current = null;
-    };
-  }, [startLoad]);
+  useEffect(() => {
+    if (!movieData) return;
+    onTitleChange?.(
+      movieData.title || movieData.original_title || "",
+      movieData.overview || ""
+    );
+  }, [movieData, onTitleChange]);
 
   const handleRegionChange = ({ target }) => {
     const nextRegion = target.value;
@@ -354,7 +203,8 @@ export const MovieDetailPage = ({
   };
 
   const handleRetry = () => {
-    startLoad();
+    setPosterError(false);
+    retry();
   };
 
   const activeMovie = movieData || initialMovie || null;
