@@ -1,71 +1,86 @@
-# 🎬 CineRadar
+# CineRadar
 
-¡Bienvenido a **CineRadar**! Un buscador de películas moderno, rápido y responsivo para descubrir tendencias, estrenos, populares y buscar por nombre, género, año, calificación y más. Incluye trailers, elenco, géneros, enlaces directos a IMDB y gestión de favoritos persistente.
+Aplicación web para descubrir, evaluar y organizar películas con datos reales de la API de TMDB, sin necesidad de cuentas ni backend propio. Está diseñada alrededor de cuatro preguntas concretas: **qué ver**, **si vale la pena**, **dónde verla** y **qué viste o querés ver**.
 
-## 🚀 Tecnologías utilizadas
+Demo online: [https://peliradar.netlify.app/](https://peliradar.netlify.app/)
 
-- **React 18**
-- **Vite**
-- **CSS moderno y responsive**
-- **The Movie Database (TMDB) API**
-- Accesibilidad (roles, aria-labels, navegación teclado)
-- SEO básico (título dinámico, meta tags)
+## Capturas
 
-## Demo online
+### Exploración y Función destacada
+![Portada de CineRadar con filas de descubrimiento y barra Función destacada](./screenshots/home.png)
 
-https://peliradar.netlify.app/
+### Vista rápida sobre el catálogo
+![Diálogo nativo de vista rápida con tráilers bilingües y controles de colección](./screenshots/quickview.png)
 
-## 📸 Screenshots
+### Ficha completa (`/pelicula/:id`)
+![Ficha completa con diseño Mesa de Tres Zonas, reparto, disponibilidad en Argentina y películas recomendadas](./screenshots/detalle.png)
 
-![Home CineRadar](./screenshots/home.png)
-![Detalle de película](./screenshots/detalle.png)
-![Responsive móvil](./screenshots/mobile.png)
+### Mi colección
+![Vista Mi colección con pestañas Quiero ver, Vistas y Favoritas, puntuación personal de 1 a 10 y riel de listas personalizadas](./screenshots/coleccion.png)
 
-## ⚙️ Cómo correr el proyecto
+### Vista móvil
+![Ficha completa adaptada a pantalla móvil de 390px](./screenshots/mobile.png)
 
-1. Clona el repositorio:
+## Capacidades principales
+
+- **Descubrimiento y búsqueda:** filas de tendencias, mejor calificadas, próximas a estrenar y populares; búsqueda por título con espera de 300 ms, envío inmediato con `Enter` o `Buscar` e invalidación de respuestas obsoletas.
+- **Filtros automáticos y combinables:** género, año o década, calificación mínima y orden; al limpiar filtros se conserva el título buscado.
+- **Vista rápida unificada (`<dialog>` nativo):** permite comparar películas sin perder el scroll del catálogo, gestionar estado y puntuación, abrir ambos tráilers, consultar IMDb o pasar a la ficha completa.
+- **Ficha completa (`/pelicula/:id`):** diseño de tres zonas con sinopsis, votos, fecha de estreno, duración, dirección, guion, reparto con fotos, recomendaciones navegables y disponibilidad por país (**Dónde verla**, Argentina por defecto con selector recordado en `localStorage`).
+- **Tráilers en idioma original y español latino:** selección independiente que evita español de España (`es-ES`) en el botón latino, prioriza versiones dobladas sobre subtituladas y evita enlaces duplicados.
+- **Mi colección personal:** modelo normalizado en `localStorage` (`cineRadarCollection`) con migración automática de favoritos previos (`cineRadarFavorites`). Incluye *Quiero ver*, *Vistas*, *Favoritas*, *Mi puntuación* (escala 1–10) y listas personalizadas (como *Para rever*). *Quiero ver* queda reservado exclusivamente para películas nunca vistas; puntuar una película la marca como *Vista* y la retira de *Quiero ver*.
+
+## Decisiones técnicas y arquitectura
+
+| Área | Implementación |
+|------|----------------|
+| Stack | React `18.3.1`, Vite `6.0.5`, CSS plano, ESLint `9.17.0`, Playwright `1.66.0` |
+| Búsqueda y concurrencia | Debounce de `300 ms`, contador de generación en búsqueda y `AbortController` en metadatos de Quick View y ficha completa |
+| Routing | History API nativa (`pushState` / `popstate`) para `/pelicula/:id` con fallback SPA en `public/_redirects` para Netlify y restauración de scroll |
+| Tráilers TMDB | `include_video_language` explícito con `es-MX,es-AR` (`src/tmdb-helpers.js`, `src/utils/trailers.js`), ya que `es` a secas en TMDB v3 solo devuelve `es-ES` |
+| Persistencia local | Store normalizado v1 (`moviesById`, `entriesById`, `lists`) en `src/utils/collection.js` que impide por construcción estados contradictorios entre *Quiero ver* y *Vistas* |
+| Sistema visual | **Cinema Program Slate** (`DESIGN.md`): escala oscura cálida oxblood-plum, acento único Marquee Gold (`#e8a849`), `Source Sans 3`, cifras tabulares e íconos SVG inline uniformes (`1.75px`) |
+| Pruebas automatizadas | 27 pruebas Playwright en `tests/search.spec.js` cubriendo búsqueda, race conditions, filtros, vista rápida, tráilers bilingües, routing, proveedores y colección personal |
+
+## Inicio rápido
+
+1. Clona el repositorio e instala las dependencias:
    ```bash
-   git clone https://github.com/tu-usuario/tu-repo.git
-   cd app-peliculas-react
-   ```
-2. Instala dependencias:
-   ```bash
+   git clone https://github.com/GinoL221/Buscador_Peliculas.git
+   cd Buscador_Peliculas
    npm install
    ```
-3. Inicia el servidor de desarrollo:
+2. Crea `.env.local` tomando `.env.example` como plantilla y agrega tu clave de TMDB v3:
+   ```bash
+   cp .env.example .env.local
+   ```
+   ```env
+   VITE_TMDB_API_KEY=tu_api_key_de_tmdb
+   ```
+3. Levanta el servidor de desarrollo:
    ```bash
    npm run dev
    ```
-4. Abre [http://localhost:5173](http://localhost:5173) en tu navegador.
+   La aplicación queda disponible en `http://127.0.0.1:5173`.
 
-## ✨ Funcionalidades principales
+### Comandos verificados
 
-- Búsqueda por nombre, género, año, calificación y orden. Al escribir un título, la búsqueda comienza tras 300 ms sin cambios; Enter o Buscar la ejecutan de inmediato. Las respuestas de búsquedas anteriores se ignoran al editar o borrar el título.
-- Los filtros de año, género, calificación y orden se aplican al seleccionarlos. Limpiar Filtros conserva el título buscado. Sin título ni filtros activos, vuelve la portada.
-- Vista responsive para móvil y tablet.
-- Expansión de detalles con trailer, géneros, elenco y link a IMDB.
-- Overlay de título y calificación en todas las tarjetas (incluido el inicio).
-- Gestión de favoritos persistente y aislada de los resultados.
-- Filtrado automático de películas sin imagen (mejor experiencia visual).
-- Animaciones y transiciones optimizadas para mayor fluidez.
-- CSS modular, ordenado y fácil de mantener.
-- Accesibilidad y navegación por teclado.
-- Mensajes claros de error y sin resultados.
-- SEO básico y favicon personalizado.
+| Comando | Propósito |
+|---------|-----------|
+| `npm run dev` | Inicia el servidor de desarrollo con Vite |
+| `npm run lint` | Ejecuta ESLint sobre el repositorio |
+| `npm run build` | Genera el bundle de producción en `dist/` (incluye `_redirects`) |
+| `npx playwright test` | Ejecuta las 27 pruebas de comportamiento con rutas de TMDB simuladas |
 
-## 🛠️ Últimas mejoras destacadas
+## Documentación del proyecto
 
-- Overlay de título/calificación en tarjetas del index (inicio).
-- Filtrado de películas sin imagen en todas las vistas.
-- Favoritos mejorados: persistencia, botón compacto y experiencia aislada.
-- Todas las animaciones y transiciones optimizadas para rendimiento.
-- Refactor y organización del CSS para fácil mantenimiento.
+- [PRODUCT.md](./PRODUCT.md) — propósito, preguntas de producto, alcance actual y principios.
+- [DESIGN.md](./DESIGN.md) — tokens, tipografía, layout, elevación y componentes de **Cinema Program Slate**.
+- [AGENTS.md](./AGENTS.md) — reglas operativas, comandos verificados e invariantes para desarrollo asistido.
 
-## 📦 Créditos
+## Créditos
 
-- [TMDB API](https://www.themoviedb.org/documentation/api)
-- Iconos y recursos: [Heroicons](https://heroicons.com/), [Google Fonts](https://fonts.google.com/)
-
----
-
-¡Disfruta explorando el mundo del cine con CineRadar!
+- Catálogo, créditos, tráilers, recomendaciones y metadatos: [TMDB API](https://www.themoviedb.org/documentation/api).
+- Datos de disponibilidad en streaming, alquiler y compra: JustWatch vía TMDB.
+- Tipografía: [Source Sans 3](https://fonts.google.com/specimen/Source+Sans+3) (Google Fonts).
+- Iconografía: SVGs inline propios en `src/components/Icons.jsx`.
