@@ -346,7 +346,11 @@ test('abre la vista rápida desde una tarjeta con metadatos y cierra con Esc o b
   await expect(dialog.getByText('2 h 14 min')).toBeVisible();
   await expect(dialog.getByText('Ciencia ficción')).toBeVisible();
   await expect(dialog.getByText('Sigourney Weaver')).toBeVisible();
-  await expect(dialog.getByRole('link', { name: 'Ver tráiler' })).toHaveAttribute(
+  await expect(dialog.getByRole('link', { name: 'Ver ficha completa' })).toHaveAttribute(
+    'href',
+    '/pelicula/1'
+  );
+  await expect(dialog.getByRole('link', { name: 'Tráiler original' })).toHaveAttribute(
     'href',
     'https://www.youtube.com/watch?v=abc123'
   );
@@ -465,4 +469,328 @@ test('navega entre Explorar y Favoritos y sincroniza el favorito desde la vista 
 
   await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Explorar' }).click();
   await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
+});
+
+test('separa tráiler en idioma original y español latino sin usar español de España ni duplicar', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/search/movie?*', (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          {
+            id: 301,
+            title: 'Película Inglesa',
+            original_language: 'en',
+            poster_path: '/en.jpg',
+            vote_average: 8.1,
+            release_date: '2024-03-01',
+          },
+          {
+            id: 302,
+            title: 'Película Argentina',
+            original_language: 'es',
+            poster_path: '/es.jpg',
+            vote_average: 7.9,
+            release_date: '2023-09-10',
+          },
+        ],
+      },
+    })
+  );
+
+  await page.route('https://api.themoviedb.org/3/movie/301?*', (route) =>
+    route.fulfill({
+      json: { id: 301, title: 'Película Inglesa', original_language: 'en', runtime: 130, genres: [] },
+    })
+  );
+  let requestedVideoLanguages = '';
+  await page.route('https://api.themoviedb.org/3/movie/301/videos?*', (route) => {
+    requestedVideoLanguages = new URL(route.request().url()).searchParams.get('include_video_language') || '';
+    return route.fulfill({
+      json: {
+        results: [
+          { site: 'YouTube', type: 'Trailer', name: 'Tráiler ES', key: 'spain-key', iso_639_1: 'es', iso_3166_1: 'ES', official: true, published_at: '2024-05-01T00:00:00Z' },
+          { site: 'YouTube', type: 'Trailer', name: 'Tráiler Oficial [Subtitulado]', key: 'latam-sub-key', iso_639_1: 'es', iso_3166_1: 'MX', official: true, published_at: '2024-06-01T00:00:00Z' },
+          { site: 'YouTube', type: 'Trailer', name: 'Tráiler Oficial [Doblado]', key: 'latam-key', iso_639_1: 'es', iso_3166_1: 'MX', official: true, published_at: '2024-04-01T00:00:00Z' },
+          { site: 'YouTube', type: 'Trailer', name: 'Official Trailer', key: 'orig-key', iso_639_1: 'en', iso_3166_1: 'US', official: true, published_at: '2024-04-01T00:00:00Z' },
+        ],
+      },
+    });
+  });
+  await page.route('https://api.themoviedb.org/3/movie/301/credits?*', (route) =>
+    route.fulfill({ json: { cast: [], crew: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/301/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+
+  await page.route('https://api.themoviedb.org/3/movie/302?*', (route) =>
+    route.fulfill({
+      json: { id: 302, title: 'Película Argentina', original_language: 'es', runtime: 112, genres: [] },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/302/videos?*', (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          { site: 'YouTube', type: 'Trailer', key: 'ar-key', iso_639_1: 'es', iso_3166_1: 'AR', official: true },
+        ],
+      },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/302/credits?*', (route) =>
+    route.fulfill({ json: { cast: [], crew: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/302/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+
+  const input = page.getByPlaceholder('Escribí una película');
+  await input.fill('DobleIdioma');
+  await input.press('Enter');
+
+  await page.getByRole('button', { name: /Ver detalles de Película Inglesa/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: 'Tráiler original' })).toHaveAttribute(
+    'href',
+    'https://www.youtube.com/watch?v=orig-key'
+  );
+  await expect(dialog.getByRole('link', { name: 'Tráiler español latino' })).toHaveAttribute(
+    'href',
+    'https://www.youtube.com/watch?v=latam-key'
+  );
+  expect(requestedVideoLanguages.split(',')).toContain('es-MX');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /Ver detalles de Película Argentina/ }).click();
+  await expect(dialog.getByRole('link', { name: 'Tráiler original' })).toHaveAttribute(
+    'href',
+    'https://www.youtube.com/watch?v=ar-key'
+  );
+  await expect(dialog.getByRole('link', { name: 'Tráiler español latino' })).toHaveCount(0);
+});
+
+test('navega desde vista rápida a la ficha completa /pelicula/:id con Mesa de Tres Zonas y proveedores', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
+    route.fulfill({
+      json: {
+        id: 1,
+        title: 'Duna: Parte Dos',
+        original_language: 'en',
+        tagline: 'Larga vida a los guerreros.',
+        overview: 'Paul Atreides se une a Chani y a los Fremen.',
+        vote_average: 8.2,
+        vote_count: 5420,
+        release_date: '2024-03-01',
+        runtime: 166,
+        poster_path: '/dune.jpg',
+        genres: [{ id: 878, name: 'Ciencia ficción' }],
+      },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/credits?*', (route) =>
+    route.fulfill({
+      json: {
+        crew: [
+          { name: 'Denis Villeneuve', job: 'Director' },
+          { name: 'Jon Spaihts', job: 'Screenplay' },
+        ],
+        cast: [{ id: 11, name: 'Timothée Chalamet', character: 'Paul Atreides' }],
+      },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/videos?*', (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          { site: 'YouTube', type: 'Trailer', key: 'dune-en', iso_639_1: 'en', iso_3166_1: 'US', official: true },
+          { site: 'YouTube', type: 'Trailer', key: 'dune-lat', iso_639_1: 'es', iso_3166_1: 'MX', official: true },
+        ],
+      },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/external_ids?*', (route) =>
+    route.fulfill({ json: { imdb_id: 'tt15239678' } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/watch/providers?*', (route) =>
+    route.fulfill({
+      json: {
+        results: {
+          AR: {
+            link: 'https://www.themoviedb.org/movie/1/watch?locale=AR',
+            flatrate: [{ provider_id: 1899, provider_name: 'Max', logo_path: '/max.png' }],
+            rent: [{ provider_id: 2, provider_name: 'Apple TV', logo_path: '/atv.png' }],
+          },
+          MX: {
+            flatrate: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/nf.png' }],
+          },
+        },
+      },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/recommendations?*', (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          { id: 202, title: 'Arrival', poster_path: '/arr.jpg', vote_average: 7.9, release_date: '2016-11-11' },
+        ],
+      },
+    })
+  );
+
+  await page.getByRole('button', { name: /Ver detalles de Inicio/ }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('link', { name: 'Ver ficha completa' }).click();
+
+  await expect(page).toHaveURL(/\/pelicula\/1$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Duna: Parte Dos' })).toBeVisible();
+  await expect(page.getByText('5.420')).toBeVisible();
+  await expect(page.getByText('2 h 46 min')).toBeVisible();
+  await expect(page.getByText('Denis Villeneuve')).toBeVisible();
+  await expect(page.getByText('Timothée Chalamet')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tráiler original' })).toHaveAttribute(
+    'href',
+    'https://www.youtube.com/watch?v=dune-en'
+  );
+  await expect(page.getByRole('link', { name: 'Tráiler español latino' })).toHaveAttribute(
+    'href',
+    'https://www.youtube.com/watch?v=dune-lat'
+  );
+
+  const watchPanel = page.getByRole('complementary', { name: 'Dónde verla' });
+  await expect(watchPanel.getByText('Max')).toBeVisible();
+  await expect(watchPanel.getByText('Apple TV')).toBeVisible();
+  await expect(watchPanel.getByText('Datos de disponibilidad provistos por JustWatch vía TMDB.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Recomendadas' })).toBeVisible();
+
+  const regionSelect = watchPanel.getByLabel('País para disponibilidad');
+  await regionSelect.selectOption('MX');
+  await expect(watchPanel.getByText('Netflix')).toBeVisible();
+  await expect(watchPanel.getByText('Max')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('cineRadarWatchRegion'))).toBe('MX');
+
+  await regionSelect.selectOption('UY');
+  await expect(watchPanel.getByText(/No encontramos opciones de streaming/)).toBeVisible();
+});
+
+test('Volver al catálogo conserva la búsqueda previa y los enlaces directos cargan solos', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
+    route.fulfill({
+      json: {
+        id: 1,
+        title: 'Alien',
+        original_language: 'en',
+        overview: 'En el espacio nadie oye tu grito.',
+        vote_average: 8.5,
+        vote_count: 14000,
+        release_date: '1979-05-25',
+        runtime: 117,
+        poster_path: '/alien.jpg',
+        genres: [],
+      },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/credits?*', (route) =>
+    route.fulfill({ json: { cast: [], crew: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/watch/providers?*', (route) =>
+    route.fulfill({ json: { results: {} } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/recommendations?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+
+  const input = page.getByPlaceholder('Escribí una película');
+  await input.fill('Alien');
+  await input.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Resultados para "Alien"' })).toBeVisible();
+
+  await page.getByRole('button', { name: /Ver detalles de Alien/ }).first().click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Ver ficha completa' }).click();
+  await expect(page).toHaveURL(/\/pelicula\/1$/);
+
+  await page.getByRole('button', { name: 'Volver al catálogo' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Resultados para "Alien"' })).toBeVisible();
+
+  // Direct deep link load without prior in-app history.
+  await page.goto(`${baseURL}/pelicula/1`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Alien' })).toBeVisible();
+  await page.getByRole('button', { name: 'Volver al catálogo' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
+});
+
+test('navegar a una película recomendada y volver cancela la petición lenta sin mostrar error', async ({ page }) => {
+  let releaseSlowSecond;
+  const slowSecondGate = new Promise((resolve) => { releaseSlowSecond = resolve; });
+
+  await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
+    route.fulfill({
+      json: { id: 1, title: 'Primera Ficha', poster_path: '/p1.jpg', genres: [], runtime: 118 },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/credits?*', (route) =>
+    route.fulfill({ json: { cast: [{ id: 1, name: 'Actor Primera' }], crew: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/watch/providers?*', (route) =>
+    route.fulfill({ json: { results: {} } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/recommendations?*', (route) =>
+    route.fulfill({
+      json: {
+        results: [{ id: 202, title: 'Segunda Ficha', poster_path: '/p2.jpg', vote_average: 8.4 }],
+      },
+    })
+  );
+
+  await page.route('https://api.themoviedb.org/3/movie/202?*', async (route) => {
+    await slowSecondGate;
+    await route.fulfill({
+      json: { id: 202, title: 'Segunda Ficha', poster_path: '/p2.jpg', genres: [] },
+    });
+  });
+  await page.route('https://api.themoviedb.org/3/movie/202/credits?*', async (route) => {
+    await slowSecondGate;
+    await route.fulfill({ json: { cast: [{ id: 2, name: 'Actor Segunda' }], crew: [] } });
+  });
+  await page.route('https://api.themoviedb.org/3/movie/202/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/202/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/202/watch/providers?*', (route) =>
+    route.fulfill({ json: { results: {} } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/202/recommendations?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+
+  await page.goto(`${baseURL}/pelicula/1`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Primera Ficha' })).toBeVisible();
+  await page.getByRole('button', { name: /Ver detalles de Segunda Ficha/ }).click();
+  await expect(page).toHaveURL(/\/pelicula\/202$/);
+
+  await page.getByRole('button', { name: 'Volver al catálogo' }).click();
+  await expect(page).toHaveURL(/\/pelicula\/1$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Primera Ficha' })).toBeVisible();
+  await expect(page.getByText('Actor Primera')).toBeVisible();
+
+  releaseSlowSecond();
+  await delay(100);
+  await expect(page.getByRole('heading', { level: 1, name: 'Primera Ficha' })).toBeVisible();
+  await expect(page.getByText('Actor Segunda')).toHaveCount(0);
+  await expect(page.locator('.detail-error-card')).toHaveCount(0);
 });

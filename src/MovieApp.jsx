@@ -6,7 +6,9 @@ import { MovieRow } from "./components/MovieRow";
 import { MovieCard, MovieCardSkeleton } from "./components/MovieCard";
 import { FeaturedProgramBar } from "./components/FeaturedProgramBar";
 import { MovieQuickView } from "./components/MovieQuickView";
+import { MovieDetailPage } from "./components/MovieDetailPage";
 import { fetchMovieDetails } from "./tmdb-helpers";
+import { getMoviePath, parseMovieIdFromPath } from "./utils/routing";
 import { ArrowLeftIcon, StarIcon } from "./components/Icons";
 
 const SEARCH_DELAY_MS = 300;
@@ -56,8 +58,12 @@ export const MovieApp = () => {
   const [showFavorites, setShowFavorites] = useState(false);
   const [search, setSearch] = useState("");
   const [movieList, setMovieList] = useState([]);
-  // Hook point reserved for Paso 2 (Función destacada + Vista Rápida).
   const [selectedMovie, setSelectedMovie] = useState(null);
+  const [routeMovieId, setRouteMovieId] = useState(() =>
+    parseMovieIdFromPath(window.location.pathname)
+  );
+  const [routeInitialMovie, setRouteInitialMovie] = useState(null);
+  const [detailMeta, setDetailMeta] = useState({ title: "", overview: "" });
   const [featuredDetails, setFeaturedDetails] = useState(null);
   const [isFeaturedDetailsLoading, setIsFeaturedDetailsLoading] = useState(false);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -71,8 +77,77 @@ export const MovieApp = () => {
 
   const searchTimerRef = useRef(null);
   const searchGenerationRef = useRef(0);
+  const catalogScrollYRef = useRef(0);
+  const inAppNavDepthRef = useRef(0);
 
   useEffect(() => () => clearTimeout(searchTimerRef.current), []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const nextMovieId = parseMovieIdFromPath(window.location.pathname);
+      setSelectedMovie(null);
+      setRouteMovieId(nextMovieId);
+      if (nextMovieId === null) {
+        inAppNavDepthRef.current = Math.max(0, inAppNavDepthRef.current - 1);
+        setRouteInitialMovie(null);
+        setDetailMeta({ title: "", overview: "" });
+        const restoreY = catalogScrollYRef.current;
+        requestAnimationFrame(() => window.scrollTo(0, restoreY));
+      } else {
+        setRouteInitialMovie(null);
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const leaveDetailRoute = useCallback(() => {
+    if (parseMovieIdFromPath(window.location.pathname) !== null) {
+      window.history.pushState({ inApp: true }, "", "/");
+    }
+    setRouteMovieId(null);
+    setRouteInitialMovie(null);
+    setDetailMeta({ title: "", overview: "" });
+  }, []);
+
+  const navigateToMovie = useCallback(
+    (movieOrId) => {
+      const isObject = typeof movieOrId === "object" && movieOrId !== null;
+      const nextId = isObject ? Number(movieOrId.id) : Number(movieOrId);
+      if (!Number.isSafeInteger(nextId) || nextId <= 0) return;
+
+      if (routeMovieId === null) {
+        catalogScrollYRef.current = window.scrollY;
+      }
+
+      setSelectedMovie(null);
+      window.history.pushState({ inApp: true, movieId: nextId }, "", getMoviePath(nextId));
+      inAppNavDepthRef.current += 1;
+      setRouteInitialMovie(isObject ? movieOrId : null);
+      setDetailMeta({
+        title: isObject ? movieOrId.title || movieOrId.original_title || "" : "",
+        overview: isObject ? movieOrId.overview || "" : "",
+      });
+      setRouteMovieId(nextId);
+    },
+    [routeMovieId]
+  );
+
+  const navigateBackToCatalog = useCallback(() => {
+    if (inAppNavDepthRef.current > 0 && window.history.state?.inApp) {
+      window.history.back();
+      return;
+    }
+    window.history.pushState({ inApp: true }, "", "/");
+    setRouteMovieId(null);
+    setRouteInitialMovie(null);
+    setDetailMeta({ title: "", overview: "" });
+  }, []);
+
+  const handleDetailTitleChange = useCallback((nextTitle, nextOverview = "") => {
+    setDetailMeta({ title: nextTitle || "", overview: nextOverview || "" });
+  }, []);
 
   useEffect(() => {
     try {
@@ -183,6 +258,7 @@ export const MovieApp = () => {
   const resetToHome = useCallback(() => {
     searchGenerationRef.current += 1;
     clearTimeout(searchTimerRef.current);
+    leaveDetailRoute();
     setIsSearchActive(false);
     setIsSearching(false);
     setMovieList([]);
@@ -190,10 +266,11 @@ export const MovieApp = () => {
     setSearch("");
     setFilters(DEFAULT_FILTERS);
     setErrorMsg("");
-  }, []);
+  }, [leaveDetailRoute]);
 
   const fetchMovies = async (query, nextFilters) => {
     clearTimeout(searchTimerRef.current);
+    leaveDetailRoute();
     setShowFavorites(false);
     setIsSearchActive(true);
     setIsSearching(true);
@@ -343,17 +420,19 @@ export const MovieApp = () => {
   };
 
   const handleShowExplore = () => {
-    if (!showFavorites) return;
+    if (!showFavorites && routeMovieId === null) return;
     searchGenerationRef.current += 1;
     clearTimeout(searchTimerRef.current);
+    leaveDetailRoute();
     setShowFavorites(false);
     setSelectedMovie(null);
   };
 
   const handleShowFavorites = () => {
-    if (showFavorites) return;
+    if (showFavorites && routeMovieId === null) return;
     searchGenerationRef.current += 1;
     clearTimeout(searchTimerRef.current);
+    leaveDetailRoute();
     setShowFavorites(true);
     setIsSearchActive(false);
     setIsSearching(false);
@@ -373,7 +452,11 @@ export const MovieApp = () => {
 
   useEffect(() => {
     let title = "CineRadar - Buscador de Películas";
-    if (selectedMovie) {
+    if (routeMovieId !== null && detailMeta.title) {
+      title = `${detailMeta.title} | CineRadar`;
+    } else if (routeMovieId !== null) {
+      title = "Ficha de película | CineRadar";
+    } else if (selectedMovie) {
       title = `${selectedMovie.title || selectedMovie.original_title} | CineRadar`;
     } else if (showFavorites) {
       title = "Favoritos | CineRadar";
@@ -384,7 +467,9 @@ export const MovieApp = () => {
 
     let desc =
       "Explora y descubre películas populares, tendencias, estrenos y más con CineRadar. Filtros automáticos, tráilers, elenco y enlaces a IMDb.";
-    if (selectedMovie?.overview) {
+    if (routeMovieId !== null && detailMeta.overview) {
+      desc = detailMeta.overview;
+    } else if (selectedMovie?.overview) {
       desc = selectedMovie.overview;
     }
 
@@ -404,7 +489,7 @@ export const MovieApp = () => {
     }
     metaKeywords.content =
       "películas, buscador, cine, trailers, elenco, IMDb, géneros, estrenos, populares, tendencias, CineRadar";
-  }, [selectedMovie, showFavorites, isSearchActive, search]);
+  }, [routeMovieId, detailMeta, selectedMovie, showFavorites, isSearchActive, search]);
 
   const activeFilters = hasActiveFilters(filters);
   const activeFilterCount = countActiveFilters(filters);
@@ -419,6 +504,7 @@ export const MovieApp = () => {
         onSearchChange={handleInputChange}
         onSubmit={handleSubmit}
         showFavorites={showFavorites}
+        isDetailView={routeMovieId !== null}
         favoritesCount={favorites.length}
         showFilters={showFilters}
         activeFilterCount={activeFilterCount}
@@ -438,7 +524,18 @@ export const MovieApp = () => {
       )}
 
       <main className="app-main">
-        {showFavorites ? (
+        {routeMovieId !== null ? (
+          <MovieDetailPage
+            movieId={routeMovieId}
+            initialMovie={routeInitialMovie}
+            favorite={favorites.some((fav) => fav.id === routeMovieId)}
+            isFavorite={isFavorite}
+            onToggleFavorite={toggleFavorite}
+            onBack={navigateBackToCatalog}
+            onOpenMovie={navigateToMovie}
+            onTitleChange={handleDetailTitleChange}
+          />
+        ) : showFavorites ? (
           <section className="page-section" aria-labelledby="favorites-heading">
             <div className="view-header">
               <div className="view-header-title">
@@ -592,6 +689,7 @@ export const MovieApp = () => {
         movie={selectedMovie}
         favorite={selectedMovie ? isFavorite(selectedMovie) : false}
         onToggleFavorite={toggleFavorite}
+        onOpenFullDetail={navigateToMovie}
         onClose={handleCloseQuickView}
       />
     </div>

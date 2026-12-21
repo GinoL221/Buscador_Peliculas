@@ -7,6 +7,8 @@ import {
   fetchMovieVideos,
 } from "../tmdb-helpers";
 import { formatRuntime } from "../utils/format";
+import { getMoviePath, isModifiedClick } from "../utils/routing";
+import { selectMovieTrailers } from "../utils/trailers";
 import {
   CloseIcon,
   ExternalLinkIcon,
@@ -15,10 +17,15 @@ import {
   StarIcon,
 } from "./Icons";
 
+const EMPTY_TRAILERS = {
+  original: null,
+  latam: null,
+};
+
 const EMPTY_DETAILS = {
   genres: [],
   cast: [],
-  trailer: null,
+  trailers: EMPTY_TRAILERS,
   imdb: null,
   runtime: null,
   tagline: "",
@@ -66,7 +73,13 @@ async function closeTopLayer(element) {
   }
 }
 
-export const MovieQuickView = ({ movie, favorite, onToggleFavorite, onClose }) => {
+export const MovieQuickView = ({
+  movie,
+  favorite,
+  onToggleFavorite,
+  onOpenFullDetail,
+  onClose,
+}) => {
   const dialogRef = useRef(null);
   const titleId = useId();
   const [posterError, setPosterError] = useState(false);
@@ -75,6 +88,7 @@ export const MovieQuickView = ({ movie, favorite, onToggleFavorite, onClose }) =
   const [detailsError, setDetailsError] = useState(false);
 
   const movieId = movie?.id ?? null;
+  const movieOriginalLanguage = movie?.original_language || "";
 
   useEffect(() => {
     setPosterError(false);
@@ -166,23 +180,40 @@ export const MovieQuickView = ({ movie, favorite, onToggleFavorite, onClose }) =
 
     (async () => {
       try {
-        const [movieData, credits, videos, external] = await Promise.all([
+        const [movieData, credits, initialVideos, external] = await Promise.all([
           fetchMovieDetails(movieId, "es-ES", { signal }),
           fetchMovieCredits(movieId, "es-ES", { signal }),
-          fetchMovieVideos(movieId, "es-ES", { signal }),
+          fetchMovieVideos(movieId, { originalLanguage: movieOriginalLanguage, signal }),
           fetchExternalIds(movieId, { signal }),
         ]);
 
         if (signal.aborted) return;
 
-        const trailer = Array.isArray(videos?.results)
-          ? videos.results.find((video) => video.type === "Trailer" && video.site === "YouTube")
-          : null;
+        const resolvedOriginalLanguage =
+          (typeof movieData?.original_language === "string" && movieData.original_language) ||
+          movieOriginalLanguage;
+        const normalizedOrig = resolvedOriginalLanguage.trim().toLowerCase();
+
+        let videos = initialVideos;
+        if (
+          !movieOriginalLanguage &&
+          normalizedOrig &&
+          normalizedOrig !== "es" &&
+          normalizedOrig !== "en"
+        ) {
+          videos = await fetchMovieVideos(movieId, {
+            originalLanguage: normalizedOrig,
+            signal,
+          });
+          if (signal.aborted) return;
+        }
+
+        const trailers = selectMovieTrailers(videos?.results, resolvedOriginalLanguage);
 
         setDetails({
           genres: Array.isArray(movieData?.genres) ? movieData.genres : [],
           cast: Array.isArray(credits?.cast) ? credits.cast.slice(0, 6) : [],
-          trailer: trailer?.key ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
+          trailers,
           imdb: external?.imdb_id ? `https://www.imdb.com/title/${external.imdb_id}` : null,
           runtime: typeof movieData?.runtime === "number" ? movieData.runtime : null,
           tagline: typeof movieData?.tagline === "string" ? movieData.tagline : "",
@@ -200,7 +231,7 @@ export const MovieQuickView = ({ movie, favorite, onToggleFavorite, onClose }) =
     return () => {
       controller.abort();
     };
-  }, [movieId]);
+  }, [movieId, movieOriginalLanguage]);
 
   const requestClose = () => {
     const dialog = dialogRef.current;
@@ -321,6 +352,23 @@ export const MovieQuickView = ({ movie, favorite, onToggleFavorite, onClose }) =
               )}
 
               <div className="quick-view-actions">
+                <a
+                  href={getMoviePath(movie.id)}
+                  className="btn-primary"
+                  onClick={(event) => {
+                    if (isModifiedClick(event)) return;
+                    event.preventDefault();
+                    const dialog = dialogRef.current;
+                    if (dialog?.open) {
+                      dialog.removeAttribute("data-closing");
+                      dialog.close();
+                    }
+                    onOpenFullDetail?.(movie);
+                  }}
+                >
+                  <span>Ver ficha completa</span>
+                </a>
+
                 <button
                   type="button"
                   className={`btn-action-favorite${favorite ? " is-active" : ""}`}
@@ -331,18 +379,6 @@ export const MovieQuickView = ({ movie, favorite, onToggleFavorite, onClose }) =
                   <span>{favorite ? "En favoritos" : "Agregar a favoritos"}</span>
                 </button>
 
-                {details.trailer && (
-                  <a
-                    href={details.trailer}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-primary"
-                  >
-                    <PlayIcon size={15} />
-                    <span>Ver tráiler</span>
-                  </a>
-                )}
-
                 {details.imdb && (
                   <a
                     href={details.imdb}
@@ -352,6 +388,30 @@ export const MovieQuickView = ({ movie, favorite, onToggleFavorite, onClose }) =
                   >
                     <span>Ver en IMDb</span>
                     <ExternalLinkIcon size={14} />
+                  </a>
+                )}
+
+                {details.trailers.original && (
+                  <a
+                    href={details.trailers.original.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary"
+                  >
+                    <PlayIcon size={15} />
+                    <span>Tráiler original</span>
+                  </a>
+                )}
+
+                {details.trailers.latam && (
+                  <a
+                    href={details.trailers.latam.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary"
+                  >
+                    <PlayIcon size={15} />
+                    <span>Tráiler español latino</span>
                   </a>
                 )}
               </div>

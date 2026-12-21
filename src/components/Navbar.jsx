@@ -6,6 +6,7 @@ export const Navbar = ({
   onSearchChange,
   onSubmit,
   showFavorites,
+  isDetailView = false,
   favoritesCount,
   showFilters,
   activeFilterCount,
@@ -13,7 +14,11 @@ export const Navbar = ({
   onShowExplore,
   onShowFavorites,
   onToggleFilters,
-}) => (
+}) => {
+  const exploreActive = !showFavorites && !isDetailView;
+  const favoritesActive = showFavorites && !isDetailView;
+
+  return (
   <header className="app-header">
     <div className="app-header-inner">
       <div className="header-brand-group">
@@ -32,16 +37,16 @@ export const Navbar = ({
         <nav className="nav-tabs" aria-label="Navegación principal">
           <button
             type="button"
-            className={`nav-tab${!showFavorites ? " is-active" : ""}`}
-            aria-current={!showFavorites ? "page" : undefined}
+            className={`nav-tab${exploreActive ? " is-active" : ""}`}
+            aria-current={exploreActive ? "page" : undefined}
             onClick={onShowExplore}
           >
             Explorar
           </button>
           <button
             type="button"
-            className={`nav-tab${showFavorites ? " is-active" : ""}`}
-            aria-current={showFavorites ? "page" : undefined}
+            className={`nav-tab${favoritesActive ? " is-active" : ""}`}
+            aria-current={favoritesActive ? "page" : undefined}
             onClick={onShowFavorites}
           >
             <span>Favoritos</span>
@@ -90,4 +95,5 @@ export const Navbar = ({
       </form>
     </div>
   </header>
-);
+  );
+};
