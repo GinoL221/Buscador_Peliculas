@@ -15,6 +15,7 @@ import {
   formatVoteCount,
 } from "../utils/format";
 import { selectMovieTrailers } from "../utils/trailers";
+import { CollectionControls } from "./CollectionControls";
 import {
   ArrowLeftIcon,
   ExternalLinkIcon,
@@ -169,8 +170,16 @@ export const MovieDetailPage = ({
   movieId,
   initialMovie = null,
   favorite = false,
+  entry,
+  lists = [],
+  movieListIds = [],
   isFavorite,
   onToggleFavorite,
+  onToggleWatchlist,
+  onToggleWatched,
+  onRateMovie,
+  onToggleMovieInList,
+  onCreateList,
   onBack,
   onOpenMovie,
   onTitleChange,
@@ -512,6 +521,22 @@ export const MovieDetailPage = ({
                   <strong className="program-value">{runtimeLabel}</strong>
                 </div>
               </div>
+
+              {activeMovie && (
+                <div className="detail-collection-card">
+                  <CollectionControls
+                    movie={activeMovie}
+                    entry={entry}
+                    lists={lists}
+                    movieListIds={movieListIds}
+                    onToggleWatchlist={onToggleWatchlist}
+                    onToggleWatched={onToggleWatched}
+                    onRateMovie={onRateMovie}
+                    onToggleMovieInList={onToggleMovieInList}
+                    onCreateList={onCreateList}
+                  />
+                </div>
+              )}
 
               <section className="detail-section" aria-labelledby="detail-synopsis-heading">
                 <h2 id="detail-synopsis-heading" className="detail-section-title">

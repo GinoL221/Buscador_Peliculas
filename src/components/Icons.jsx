@@ -93,3 +93,34 @@ export const CalendarIcon = ({ size = 15, className }) => (
     <path d="M3 10h18M8 3v4M16 3v4" />
   </svg>
 );
+
+export const BookmarkIcon = ({ size = 16, filled = false, className }) => (
+  <svg {...baseProps(size, className)} fill={filled ? "currentColor" : "none"}>
+    <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z" />
+  </svg>
+);
+
+export const CheckCircleIcon = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8.5 12.2 2.4 2.4 4.8-4.9" />
+  </svg>
+);
+
+export const ListIcon = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+  </svg>
+);
+
+export const PlusIcon = ({ size = 16, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const TrashIcon = ({ size = 15, className }) => (
+  <svg {...baseProps(size, className)}>
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+  </svg>
+);

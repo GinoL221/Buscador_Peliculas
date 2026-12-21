@@ -8,6 +8,8 @@ export const MovieCard = ({
   isSelected = false,
   isFeatured = false,
   favorite = false,
+  personalRating = null,
+  watchStatus = null,
   onSelect,
   onToggleFavorite,
 }) => {
@@ -78,6 +80,18 @@ export const MovieCard = ({
           </button>
         </h3>
         {releaseYear && <span className="movie-card-year">{releaseYear}</span>}
+        {(personalRating !== null || watchStatus) && (
+          <div className="movie-card-collection-meta">
+            {personalRating !== null && (
+              <span className="movie-personal-badge">Mi nota {personalRating}/10</span>
+            )}
+            {watchStatus && (
+              <span className="movie-status-badge">
+                {watchStatus === "watched" ? "Vista" : "Quiero ver"}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );

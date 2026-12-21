@@ -9,6 +9,7 @@ import {
 import { formatRuntime } from "../utils/format";
 import { getMoviePath, isModifiedClick } from "../utils/routing";
 import { selectMovieTrailers } from "../utils/trailers";
+import { CollectionControls } from "./CollectionControls";
 import {
   CloseIcon,
   ExternalLinkIcon,
@@ -76,7 +77,15 @@ async function closeTopLayer(element) {
 export const MovieQuickView = ({
   movie,
   favorite,
+  entry,
+  lists,
+  movieListIds,
   onToggleFavorite,
+  onToggleWatchlist,
+  onToggleWatched,
+  onRateMovie,
+  onToggleMovieInList,
+  onCreateList,
   onOpenFullDetail,
   onClose,
 }) => {
@@ -350,6 +359,19 @@ export const MovieQuickView = ({
                   </p>
                 </div>
               )}
+
+              <CollectionControls
+                movie={movie}
+                entry={entry}
+                lists={lists}
+                movieListIds={movieListIds}
+                compact
+                onToggleWatchlist={onToggleWatchlist}
+                onToggleWatched={onToggleWatched}
+                onRateMovie={onRateMovie}
+                onToggleMovieInList={onToggleMovieInList}
+                onCreateList={onCreateList}
+              />
 
               <div className="quick-view-actions">
                 <a

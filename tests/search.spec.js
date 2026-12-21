@@ -433,7 +433,7 @@ test('aborta o descarta detalles obsoletos si la película anterior responde tar
   await expect(dialog.locator('.quick-view-error')).toHaveCount(0);
 });
 
-test('navega entre Explorar y Favoritos y sincroniza el favorito desde la vista rápida', async ({ page }) => {
+test('navega entre Explorar y Mi colección y sincroniza la favorita desde la vista rápida', async ({ page }) => {
   await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
     route.fulfill({ json: { id: 1, runtime: 120, genres: [] } })
   );
@@ -456,16 +456,17 @@ test('navega entre Explorar y Favoritos y sincroniza el favorito desde la vista 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
-  const favNav = page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Favoritos/ });
-  await expect(favNav).toContainText('1');
+  const colNav = page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ });
+  await expect(colNav).toContainText('1');
 
-  await favNav.click();
-  await expect(page.getByRole('heading', { name: 'Tus Favoritos' })).toBeVisible();
+  await colNav.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mi colección' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /Favoritas/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Inicio', exact: true })).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Quitar de favoritos' }).first().click();
-  await expect(page.getByText('Todavía no guardaste películas')).toBeVisible();
-  await expect(favNav).not.toContainText('1');
+  await expect(page.getByText('Todavía no guardaste favoritas')).toBeVisible();
+  await expect(colNav).not.toContainText('1');
 
   await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Explorar' }).click();
   await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
@@ -793,4 +794,139 @@ test('navegar a una película recomendada y volver cancela la petición lenta si
   await expect(page.getByRole('heading', { level: 1, name: 'Primera Ficha' })).toBeVisible();
   await expect(page.getByText('Actor Segunda')).toHaveCount(0);
   await expect(page.locator('.detail-error-card')).toHaveCount(0);
+});
+
+test('migra favoritos heredados de cineRadarFavorites al esquema normalizado cineRadarCollection', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.removeItem('cineRadarCollection');
+    localStorage.setItem(
+      'cineRadarFavorites',
+      JSON.stringify([
+        { id: 77, title: 'Película Migrada', poster_path: '/mig.jpg', vote_average: 8.3, release_date: '2021-05-01' },
+      ])
+    );
+  });
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
+
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await expect(page.getByRole('tab', { name: /Favoritas/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Película Migrada', exact: true })).toBeVisible();
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cineRadarCollection')));
+  expect(stored.version).toBe(1);
+  expect(stored.moviesById['77'].title).toBe('Película Migrada');
+  expect(stored.entriesById['77'].favorite).toBe(true);
+});
+
+test('puntuar de 1 a 10 marca la película como Vista, la quita de Quiero ver y persiste al recargar', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
+    route.fulfill({ json: { id: 1, title: 'Inicio', runtime: 110, genres: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/credits?*', (route) =>
+    route.fulfill({ json: { cast: [], crew: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+
+  await page.getByRole('button', { name: /Ver detalles de Inicio/ }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Quiero ver' }).click();
+  await expect(dialog.getByRole('button', { name: 'Quiero ver' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await expect(page.getByRole('tab', { name: /Quiero ver/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Inicio', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: /Ver detalles de Inicio/ }).first().click();
+  const slider = dialog.getByLabel('Mi puntuación');
+  await slider.fill('9');
+  await expect(dialog.getByRole('button', { name: 'Quiero ver' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(dialog.getByRole('button', { name: 'Vista', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByText('9 / 10')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await expect(page.getByText('Todavía no agregaste películas para ver')).toBeVisible();
+  await page.getByRole('tab', { name: /Vistas/ }).click();
+  await expect(page.getByText('Mi nota 9/10')).toBeVisible();
+  await expect(page.getByText(/Promedio personal:/)).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await expect(page.getByRole('tab', { name: /Vistas/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Mi nota 9/10')).toBeVisible();
+
+  // Moving back to Quiero ver clears the personal rating.
+  await page.getByRole('button', { name: /Ver detalles de Inicio/ }).first().click();
+  await dialog.getByRole('button', { name: 'Quiero ver' }).click();
+  await expect(dialog.getByText('Sin nota')).toBeVisible();
+});
+
+test('crea listas personalizadas, valida duplicados, asigna películas desde la ficha y permite eliminarlas', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
+    route.fulfill({ json: { id: 1, title: 'Duna', runtime: 155, genres: [], vote_average: 8.1, vote_count: 3000, release_date: '2021-10-22', poster_path: '/duna.jpg' } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/credits?*', (route) =>
+    route.fulfill({ json: { cast: [], crew: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/watch/providers?*', (route) =>
+    route.fulfill({ json: { results: {} } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/recommendations?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  const rail = page.getByRole('complementary', { name: 'Mis listas' });
+  const input = rail.getByLabel('Nombre de la nueva lista');
+  await input.fill('Para rever');
+  await rail.getByRole('button', { name: 'Crear' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Para rever', exact: true })).toBeVisible();
+
+  await input.fill('para rever');
+  await rail.getByRole('button', { name: 'Crear' }).click();
+  await expect(rail.getByRole('alert')).toHaveText('Ya existe una lista con ese nombre.');
+
+  await page.goto(`${baseURL}/pelicula/1`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Duna' })).toBeVisible();
+  await page.getByRole('button', { name: 'Para rever' }).click();
+  await expect(page.getByRole('button', { name: 'Para rever' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await page.getByRole('complementary', { name: 'Mis listas' }).locator('.collection-list-btn').filter({ hasText: 'Para rever' }).click();
+  await expect(page.getByRole('heading', { name: 'Duna', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Eliminar lista Para rever' }).click();
+  await expect(page.getByText('Todavía no creaste listas personalizadas.')).toBeVisible();
+});
+
+test('las pestañas de Mi colección responden a flechas del teclado y Home/End', async ({ page }) => {
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  const favTab = page.getByRole('tab', { name: /Favoritas/ });
+  const watchTab = page.getByRole('tab', { name: /Quiero ver/ });
+  const watchedTab = page.getByRole('tab', { name: /Vistas/ });
+
+  await watchTab.click();
+  await expect(watchTab).toHaveAttribute('aria-selected', 'true');
+  await watchTab.press('ArrowRight');
+  await expect(watchedTab).toHaveAttribute('aria-selected', 'true');
+  await expect(watchedTab).toBeFocused();
+  await watchedTab.press('ArrowRight');
+  await expect(favTab).toHaveAttribute('aria-selected', 'true');
+  await favTab.press('Home');
+  await expect(watchTab).toHaveAttribute('aria-selected', 'true');
+  await watchTab.press('End');
+  await expect(favTab).toHaveAttribute('aria-selected', 'true');
 });

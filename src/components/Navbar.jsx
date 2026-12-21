@@ -49,9 +49,9 @@ export const Navbar = ({
             aria-current={favoritesActive ? "page" : undefined}
             onClick={onShowFavorites}
           >
-            <span>Favoritos</span>
+            <span>Mi colección</span>
             {favoritesCount > 0 && (
-              <span className="nav-count" aria-label={`${favoritesCount} guardadas`}>
+              <span className="nav-count" aria-label={`${favoritesCount} en tu colección`}>
                 {favoritesCount}
               </span>
             )}

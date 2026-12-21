@@ -7,9 +7,25 @@ import { MovieCard, MovieCardSkeleton } from "./components/MovieCard";
 import { FeaturedProgramBar } from "./components/FeaturedProgramBar";
 import { MovieQuickView } from "./components/MovieQuickView";
 import { MovieDetailPage } from "./components/MovieDetailPage";
+import { CollectionPage } from "./components/CollectionPage";
 import { fetchMovieDetails } from "./tmdb-helpers";
 import { getMoviePath, parseMovieIdFromPath } from "./utils/routing";
-import { ArrowLeftIcon, StarIcon } from "./components/Icons";
+import {
+  createCustomList,
+  deleteCustomList,
+  getCollectionCounts,
+  getListsForMovie,
+  getMovieEntry,
+  getOrderedLists,
+  loadCollection,
+  saveCollection,
+  setMovieRating,
+  toggleFavorite as toggleFavoriteInCollection,
+  toggleMovieInList,
+  toggleWatched as toggleWatchedInCollection,
+  toggleWatchlist as toggleWatchlistInCollection,
+} from "./utils/collection";
+import { ArrowLeftIcon } from "./components/Icons";
 
 const SEARCH_DELAY_MS = 300;
 const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
@@ -43,18 +59,8 @@ const filterWithPoster = (items) =>
     (movie) => movie.poster_path && movie.poster_path !== ""
   );
 
-const loadStoredFavorites = () => {
-  try {
-    const raw = localStorage.getItem("cineRadarFavorites");
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
 export const MovieApp = () => {
-  const [favorites, setFavorites] = useState(loadStoredFavorites);
+  const [collection, setCollection] = useState(loadCollection);
   const [showFavorites, setShowFavorites] = useState(false);
   const [search, setSearch] = useState("");
   const [movieList, setMovieList] = useState([]);
@@ -79,6 +85,8 @@ export const MovieApp = () => {
   const searchGenerationRef = useRef(0);
   const catalogScrollYRef = useRef(0);
   const inAppNavDepthRef = useRef(0);
+  const collectionRef = useRef(collection);
+  collectionRef.current = collection;
 
   useEffect(() => () => clearTimeout(searchTimerRef.current), []);
 
@@ -150,23 +158,49 @@ export const MovieApp = () => {
   }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem("cineRadarFavorites", JSON.stringify(favorites));
-    } catch {
-      // Ignore storage quota or privacy-mode write errors.
-    }
-  }, [favorites]);
+    saveCollection(collection);
+  }, [collection]);
 
   const toggleFavorite = useCallback((movie) => {
-    setFavorites((prev) => {
-      const exists = prev.some((fav) => fav.id === movie.id);
-      return exists ? prev.filter((fav) => fav.id !== movie.id) : [...prev, movie];
-    });
+    setCollection((prev) => toggleFavoriteInCollection(prev, movie));
+  }, []);
+
+  const handleToggleWatchlist = useCallback((movie) => {
+    setCollection((prev) => toggleWatchlistInCollection(prev, movie));
+  }, []);
+
+  const handleToggleWatched = useCallback((movie) => {
+    setCollection((prev) => toggleWatchedInCollection(prev, movie));
+  }, []);
+
+  const handleRateMovie = useCallback((movie, rating) => {
+    setCollection((prev) => setMovieRating(prev, movie, rating));
+  }, []);
+
+  const handleCreateList = useCallback((name, movieToAdd = null) => {
+    const created = createCustomList(collectionRef.current, name);
+    if (created.error || !created.list) {
+      return { list: null, error: created.error };
+    }
+    const nextState = movieToAdd
+      ? toggleMovieInList(created.state, created.list.id, movieToAdd)
+      : created.state;
+    collectionRef.current = nextState;
+    setCollection(nextState);
+    return { list: created.list, error: "" };
+  }, []);
+
+  const handleDeleteList = useCallback((listId) => {
+    setCollection((prev) => deleteCustomList(prev, listId));
+  }, []);
+
+  const handleToggleMovieInList = useCallback((listId, movie) => {
+    setCollection((prev) => toggleMovieInList(prev, listId, movie));
   }, []);
 
   const isFavorite = useCallback(
-    (movie) => favorites.some((fav) => fav.id === movie.id),
-    [favorites]
+    (movie) => Boolean(movie && getMovieEntry(collection, movie.id).favorite),
+    [collection]
   );
 
   const loadHomeContent = useCallback(async () => {
@@ -459,7 +493,7 @@ export const MovieApp = () => {
     } else if (selectedMovie) {
       title = `${selectedMovie.title || selectedMovie.original_title} | CineRadar`;
     } else if (showFavorites) {
-      title = "Favoritos | CineRadar";
+      title = "Mi colección | CineRadar";
     } else if (isSearchActive && search.trim()) {
       title = `Resultados para "${search.trim()}" | CineRadar`;
     }
@@ -493,9 +527,22 @@ export const MovieApp = () => {
 
   const activeFilters = hasActiveFilters(filters);
   const activeFilterCount = countActiveFilters(filters);
+  const collectionCounts = getCollectionCounts(collection);
+  const orderedLists = getOrderedLists(collection);
   const resultsTitle = search.trim()
     ? `Resultados para "${search.trim()}"`
     : "Catálogo filtrado";
+
+  const detailEntry =
+    routeMovieId !== null ? getMovieEntry(collection, routeMovieId) : null;
+  const detailListIds =
+    routeMovieId !== null ? getListsForMovie(collection, routeMovieId) : [];
+  const quickViewEntry = selectedMovie
+    ? getMovieEntry(collection, selectedMovie.id)
+    : null;
+  const quickViewListIds = selectedMovie
+    ? getListsForMovie(collection, selectedMovie.id)
+    : [];
 
   return (
     <div className="app-shell">
@@ -505,7 +552,7 @@ export const MovieApp = () => {
         onSubmit={handleSubmit}
         showFavorites={showFavorites}
         isDetailView={routeMovieId !== null}
-        favoritesCount={favorites.length}
+        favoritesCount={collectionCounts.total}
         showFilters={showFilters}
         activeFilterCount={activeFilterCount}
         onGoHome={handleGoHome}
@@ -528,58 +575,31 @@ export const MovieApp = () => {
           <MovieDetailPage
             movieId={routeMovieId}
             initialMovie={routeInitialMovie}
-            favorite={favorites.some((fav) => fav.id === routeMovieId)}
+            favorite={detailEntry.favorite}
+            entry={detailEntry}
+            lists={orderedLists}
+            movieListIds={detailListIds}
             isFavorite={isFavorite}
             onToggleFavorite={toggleFavorite}
+            onToggleWatchlist={handleToggleWatchlist}
+            onToggleWatched={handleToggleWatched}
+            onRateMovie={handleRateMovie}
+            onToggleMovieInList={handleToggleMovieInList}
+            onCreateList={handleCreateList}
             onBack={navigateBackToCatalog}
             onOpenMovie={navigateToMovie}
             onTitleChange={handleDetailTitleChange}
           />
         ) : showFavorites ? (
-          <section className="page-section" aria-labelledby="favorites-heading">
-            <div className="view-header">
-              <div className="view-header-title">
-                <h1 id="favorites-heading" className="page-title">
-                  Tus Favoritos
-                </h1>
-                {favorites.length > 0 && (
-                  <span className="results-count">{favorites.length}</span>
-                )}
-              </div>
-            </div>
-
-            {favorites.length === 0 ? (
-              <div className="empty-state">
-                <span className="empty-state-icon" aria-hidden="true">
-                  <StarIcon size={24} />
-                </span>
-                <h2>Todavía no guardaste películas</h2>
-                <p>
-                  Tocá la estrella en cualquier póster para armar tu selección local.
-                </p>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={handleShowExplore}
-                >
-                  Explorar catálogo
-                </button>
-              </div>
-            ) : (
-              <div className="movie-grid">
-                {favorites.map((movie) => (
-                  <MovieCard
-                    key={movie.id}
-                    movie={movie}
-                    isSelected={selectedMovie?.id === movie.id}
-                    favorite={isFavorite(movie)}
-                    onSelect={handleSelectMovie}
-                    onToggleFavorite={toggleFavorite}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
+          <CollectionPage
+            collection={collection}
+            selectedMovieId={selectedMovie?.id ?? null}
+            onSelectMovie={handleSelectMovie}
+            onToggleFavorite={toggleFavorite}
+            onCreateList={handleCreateList}
+            onDeleteList={handleDeleteList}
+            onExplore={handleShowExplore}
+          />
         ) : isSearchActive ? (
           <section className="page-section" aria-labelledby="results-heading">
             <div className="view-header">
@@ -687,8 +707,16 @@ export const MovieApp = () => {
 
       <MovieQuickView
         movie={selectedMovie}
-        favorite={selectedMovie ? isFavorite(selectedMovie) : false}
+        favorite={Boolean(quickViewEntry?.favorite)}
+        entry={quickViewEntry}
+        lists={orderedLists}
+        movieListIds={quickViewListIds}
         onToggleFavorite={toggleFavorite}
+        onToggleWatchlist={handleToggleWatchlist}
+        onToggleWatched={handleToggleWatched}
+        onRateMovie={handleRateMovie}
+        onToggleMovieInList={handleToggleMovieInList}
+        onCreateList={handleCreateList}
         onOpenFullDetail={navigateToMovie}
         onClose={handleCloseQuickView}
       />
