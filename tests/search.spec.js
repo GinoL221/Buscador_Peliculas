@@ -456,10 +456,11 @@ test('navega entre Explorar y Mi colección y sincroniza la favorita desde la vi
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
-  const colNav = page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ });
+  const colNav = page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: /Mi colección/ });
   await expect(colNav).toContainText('1');
 
   await colNav.click();
+  await expect(page).toHaveURL(/\/coleccion$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Mi colección' })).toBeVisible();
   await expect(page.getByRole('tab', { name: /Favoritas/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Inicio', exact: true })).toHaveCount(1);
@@ -468,7 +469,8 @@ test('navega entre Explorar y Mi colección y sincroniza la favorita desde la vi
   await expect(page.getByText('Todavía no guardaste favoritas')).toBeVisible();
   await expect(colNav).not.toContainText('1');
 
-  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Explorar' }).click();
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: 'Explorar' }).click();
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
 });
 
@@ -716,7 +718,7 @@ test('Volver al catálogo conserva la búsqueda previa y los enlaces directos ca
   await expect(page).toHaveURL(/\/pelicula\/1$/);
 
   await page.getByRole('button', { name: 'Volver al catálogo' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/\?q=Alien$/);
   await expect(page.getByRole('heading', { name: 'Resultados para "Alien"' })).toBeVisible();
 
   // Direct deep link load without prior in-app history.
@@ -810,7 +812,8 @@ test('migra favoritos heredados de cineRadarFavorites al esquema normalizado cin
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
 
-  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: /Mi colección/ }).click();
+  await expect(page).toHaveURL(/\/coleccion$/);
   await expect(page.getByRole('tab', { name: /Favoritas/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Película Migrada', exact: true })).toBeVisible();
 
@@ -840,7 +843,8 @@ test('puntuar de 1 a 10 marca la película como Vista, la quita de Quiero ver y 
   await expect(dialog.getByRole('button', { name: 'Quiero ver' })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: /Mi colección/ }).click();
+  await expect(page).toHaveURL(/\/coleccion$/);
   await expect(page.getByRole('tab', { name: /Quiero ver/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Inicio', exact: true })).toBeVisible();
 
@@ -858,7 +862,7 @@ test('puntuar de 1 a 10 marca la película como Vista, la quita de Quiero ver y 
   await expect(page.getByText(/Promedio personal:/)).toBeVisible();
 
   await page.reload();
-  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await expect(page).toHaveURL(/\/coleccion$/);
   await expect(page.getByRole('tab', { name: /Vistas/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('Mi nota 9/10')).toBeVisible();
 
@@ -888,7 +892,7 @@ test('crea listas personalizadas, valida duplicados, asigna películas desde la 
     route.fulfill({ json: { results: [] } })
   );
 
-  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: /Mi colección/ }).click();
   const rail = page.getByRole('complementary', { name: 'Mis listas' });
   const input = rail.getByLabel('Nombre de la nueva lista');
   await input.fill('Para rever');
@@ -904,7 +908,7 @@ test('crea listas personalizadas, valida duplicados, asigna películas desde la 
   await page.getByRole('button', { name: 'Para rever' }).click();
   await expect(page.getByRole('button', { name: 'Para rever' })).toHaveAttribute('aria-pressed', 'true');
 
-  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: /Mi colección/ }).click();
   await page.getByRole('complementary', { name: 'Mis listas' }).locator('.collection-list-btn').filter({ hasText: 'Para rever' }).click();
   await expect(page.getByRole('heading', { name: 'Duna', exact: true })).toBeVisible();
 
@@ -913,7 +917,7 @@ test('crea listas personalizadas, valida duplicados, asigna películas desde la 
 });
 
 test('las pestañas de Mi colección responden a flechas del teclado y Home/End', async ({ page }) => {
-  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Mi colección/ }).click();
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: /Mi colección/ }).click();
   const favTab = page.getByRole('tab', { name: /Favoritas/ });
   const watchTab = page.getByRole('tab', { name: /Quiero ver/ });
   const watchedTab = page.getByRole('tab', { name: /Vistas/ });
@@ -929,4 +933,74 @@ test('las pestañas de Mi colección responden a flechas del teclado y Home/End'
   await expect(watchTab).toHaveAttribute('aria-selected', 'true');
   await watchTab.press('End');
   await expect(favTab).toHaveAttribute('aria-selected', 'true');
+});
+
+test('el enlace directo a /coleccion carga directo, resiste recarga y soporta Atrás/Adelante', async ({ page }) => {
+  await page.goto(`${baseURL}/coleccion`);
+  await expect(page).toHaveURL(/\/coleccion$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Mi colección' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: /Mi colección/ })).toHaveAttribute('aria-current', 'page');
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/coleccion$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Mi colección' })).toBeVisible();
+
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: 'Explorar' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/coleccion$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Mi colección' })).toBeVisible();
+
+  await page.goForward();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
+});
+
+test('los query params de búsqueda y filtros restauran resultados al entrar por enlace directo', async ({ page }) => {
+  await page.route('**/3/search/movie?*', (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          { id: 10, title: 'Zeta Alien', poster_path: '/z.jpg', vote_average: 8.1, release_date: '2024-03-01' },
+          { id: 11, title: 'Alfa Alien', poster_path: '/a.jpg', vote_average: 7.5, release_date: '2024-05-01' },
+          { id: 12, title: 'Vieja Alien', poster_path: '/v.jpg', vote_average: 9.0, release_date: '2021-01-01' },
+        ],
+      },
+    })
+  );
+  await page.route('**/3/discover/movie?*', (route) => {
+    const genre = new URL(route.request().url()).searchParams.get('with_genres');
+    return route.fulfill({
+      json: {
+        results: genre === '878'
+          ? [{ id: 20, title: 'Dune DeepLink', poster_path: '/d.jpg', vote_average: 8.4, release_date: '2024-03-01' }]
+          : [{ id: 1, title: 'Inicio', poster_path: '/poster.jpg', vote_average: 8, release_date: '2024-01-01' }],
+      },
+    });
+  });
+
+  await page.goto(`${baseURL}/?q=Alien&year=2024&sort=title.asc`);
+  await expect(page.getByPlaceholder('Escribí una película')).toHaveValue('Alien');
+  await expect(page.getByRole('heading', { name: 'Resultados para "Alien"' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Zeta|Alfa|Vieja) Alien$/ })).toHaveText(['Alfa Alien', 'Zeta Alien']);
+
+  await page.getByRole('button', { name: 'Mostrar Filtros' }).click();
+  await expect(filter(page, 'Año:')).toHaveValue('2024');
+  await expect(filter(page, 'Ordenar por:')).toHaveValue('title.asc');
+
+  await page.goto(`${baseURL}/?genre=878`);
+  await expect(page.getByRole('heading', { name: 'Catálogo filtrado' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dune DeepLink', exact: true })).toBeVisible();
+});
+
+test('las rutas de película inválidas y rutas desconocidas redirigen a la portada', async ({ page }) => {
+  await page.goto(`${baseURL}/pelicula/abc`);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
+
+  await page.goto(`${baseURL}/no-existe`);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
 });

@@ -1,5 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useMovieDetails } from "../hooks/useMovieDetails";
 import { formatRuntime } from "../utils/format";
 import { getMoviePath, isModifiedClick } from "../utils/routing";
@@ -298,8 +299,8 @@ export const MovieQuickView = ({
               />
 
               <div className="quick-view-actions">
-                <a
-                  href={getMoviePath(movie.id)}
+                <Link
+                  to={getMoviePath(movie.id)}
                   className="btn-primary"
                   onClick={(event) => {
                     if (isModifiedClick(event)) return;
@@ -313,7 +314,7 @@ export const MovieQuickView = ({
                   }}
                 >
                   <span>Ver ficha completa</span>
-                </a>
+                </Link>
 
                 <button
                   type="button"

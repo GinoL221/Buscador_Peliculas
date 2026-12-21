@@ -1,29 +1,25 @@
 /* eslint-disable react/prop-types */
+import { Link, NavLink } from "react-router";
+import { COLLECTION_PATH } from "../utils/routing";
 import { FilmIcon, SearchIcon, SlidersIcon } from "./Icons";
 
 export const Navbar = ({
   search,
   onSearchChange,
   onSubmit,
-  showFavorites,
-  isDetailView = false,
   favoritesCount,
   showFilters,
   activeFilterCount,
   onGoHome,
   onShowExplore,
-  onShowFavorites,
+  onShowCollection,
   onToggleFilters,
-}) => {
-  const exploreActive = !showFavorites && !isDetailView;
-  const favoritesActive = showFavorites && !isDetailView;
-
-  return (
+}) => (
   <header className="app-header">
     <div className="app-header-inner">
       <div className="header-brand-group">
-        <button
-          type="button"
+        <Link
+          to="/"
           className="brand-button"
           onClick={onGoHome}
           aria-label="CineRadar, ir al inicio"
@@ -32,22 +28,21 @@ export const Navbar = ({
             <FilmIcon size={18} />
           </span>
           <span className="brand-name">CineRadar</span>
-        </button>
+        </Link>
 
         <nav className="nav-tabs" aria-label="Navegación principal">
-          <button
-            type="button"
-            className={`nav-tab${exploreActive ? " is-active" : ""}`}
-            aria-current={exploreActive ? "page" : undefined}
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => `nav-tab${isActive ? " is-active" : ""}`}
             onClick={onShowExplore}
           >
             Explorar
-          </button>
-          <button
-            type="button"
-            className={`nav-tab${favoritesActive ? " is-active" : ""}`}
-            aria-current={favoritesActive ? "page" : undefined}
-            onClick={onShowFavorites}
+          </NavLink>
+          <NavLink
+            to={COLLECTION_PATH}
+            className={({ isActive }) => `nav-tab${isActive ? " is-active" : ""}`}
+            onClick={onShowCollection}
           >
             <span>Mi colección</span>
             {favoritesCount > 0 && (
@@ -55,7 +50,7 @@ export const Navbar = ({
                 {favoritesCount}
               </span>
             )}
-          </button>
+          </NavLink>
         </nav>
       </div>
 
@@ -95,5 +90,4 @@ export const Navbar = ({
       </form>
     </div>
   </header>
-  );
-};
+);

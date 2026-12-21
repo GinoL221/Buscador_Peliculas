@@ -1,4 +1,4 @@
-// Pure catalog filtering, sorting, and poster-eligibility helpers.
+// Pure catalog filtering, sorting, poster-eligibility, and URL search-param helpers.
 
 export const DEFAULT_FILTERS = {
   genre: "",
@@ -19,6 +19,61 @@ export function filterWithPoster(items) {
   return (Array.isArray(items) ? items : []).filter(
     (movie) => movie && movie.poster_path && movie.poster_path !== ""
   );
+}
+
+export function parseCatalogSearchParams(searchParams) {
+  const params =
+    searchParams instanceof URLSearchParams
+      ? searchParams
+      : new URLSearchParams(searchParams || "");
+
+  const query = params.get("q") || "";
+  const filters = {
+    genre: params.get("genre") || "",
+    year: params.get("year") || "",
+    rating: params.get("rating") || "",
+    sortBy: params.get("sort") || DEFAULT_FILTERS.sortBy,
+  };
+  const explicitDiscover = params.get("discover") === "1";
+  const isActive = Boolean(query.trim() || hasActiveFilters(filters) || explicitDiscover);
+
+  return { query, filters, explicitDiscover, isActive };
+}
+
+export function buildCatalogSearchParams(
+  query,
+  filters,
+  { explicitDiscover = false } = {}
+) {
+  const params = new URLSearchParams();
+  const trimmedQuery = typeof query === "string" ? query.trim() : "";
+
+  if (trimmedQuery) {
+    params.set("q", trimmedQuery);
+  }
+  if (filters.genre) {
+    params.set("genre", String(filters.genre));
+  }
+  if (filters.year) {
+    params.set("year", String(filters.year));
+  }
+  if (filters.rating) {
+    params.set("rating", String(filters.rating));
+  }
+  if (filters.sortBy && filters.sortBy !== DEFAULT_FILTERS.sortBy) {
+    params.set("sort", String(filters.sortBy));
+  }
+
+  if (params.toString() === "" && explicitDiscover) {
+    params.set("discover", "1");
+  }
+
+  return params;
+}
+
+export function getCatalogUrl(query, filters, options) {
+  const qs = buildCatalogSearchParams(query, filters, options).toString();
+  return qs ? `/?${qs}` : "/";
 }
 
 /**
