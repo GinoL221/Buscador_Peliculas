@@ -1,13 +1,19 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./MovieApp.css";
-import {
-  fetchMovieDetails,
-  fetchMovieCredits,
-  fetchMovieVideos,
-  fetchExternalIds,
-} from "./tmdb-helpers";
+import { Navbar } from "./components/Navbar";
+import { FilterBar } from "./components/FilterBar";
+import { MovieRow } from "./components/MovieRow";
+import { MovieCard, MovieCardSkeleton } from "./components/MovieCard";
+import { FeaturedProgramBar } from "./components/FeaturedProgramBar";
+import { MovieQuickView } from "./components/MovieQuickView";
+import { fetchMovieDetails } from "./tmdb-helpers";
+import { ArrowLeftIcon, StarIcon } from "./components/Icons";
 
 const SEARCH_DELAY_MS = 300;
+const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
+const URL_SEARCH = "https://api.themoviedb.org/3/search/movie";
+const URL_DISCOVER = "https://api.themoviedb.org/3/discover/movie";
+
 const DEFAULT_FILTERS = {
   genre: "",
   year: "",
@@ -15,141 +21,285 @@ const DEFAULT_FILTERS = {
   sortBy: "popularity.desc",
 };
 
+const EMPTY_HOME = {
+  trending: [],
+  topRated: [],
+  upcoming: [],
+  popular: [],
+};
+
+const GRID_SKELETONS = Array.from({ length: 12 }, (_, index) => index);
+
 const hasActiveFilters = (filters) =>
   Object.keys(DEFAULT_FILTERS).some((key) => filters[key] !== DEFAULT_FILTERS[key]);
 
+const countActiveFilters = (filters) =>
+  Object.keys(DEFAULT_FILTERS).filter((key) => filters[key] !== DEFAULT_FILTERS[key]).length;
+
+const filterWithPoster = (items) =>
+  (Array.isArray(items) ? items : []).filter(
+    (movie) => movie.poster_path && movie.poster_path !== ""
+  );
+
+const loadStoredFavorites = () => {
+  try {
+    const raw = localStorage.getItem("cineRadarFavorites");
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
 export const MovieApp = () => {
-  const [favorites, setFavorites] = useState(() => {
-    const favs = localStorage.getItem("cineRadarFavorites");
-    return favs ? JSON.parse(favs) : [];
-  });
+  const [favorites, setFavorites] = useState(loadStoredFavorites);
   const [showFavorites, setShowFavorites] = useState(false);
-  const [selectedSection, setSelectedSection] = useState(null);
   const [search, setSearch] = useState("");
   const [movieList, setMovieList] = useState([]);
+  // Hook point reserved for Paso 2 (Función destacada + Vista Rápida).
   const [selectedMovie, setSelectedMovie] = useState(null);
+  const [featuredDetails, setFeaturedDetails] = useState(null);
+  const [isFeaturedDetailsLoading, setIsFeaturedDetailsLoading] = useState(false);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
-  const [homeMovies, setHomeMovies] = useState({
-    trending: [],
-    topRated: [],
-    upcoming: [],
-    popular: [],
-  });
+  const [homeMovies, setHomeMovies] = useState(EMPTY_HOME);
+  const [isHomeLoading, setIsHomeLoading] = useState(true);
+  const [homeError, setHomeError] = useState("");
   const [isSearchActive, setIsSearchActive] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const expansionRef = useRef(null);
+
   const searchTimerRef = useRef(null);
   const searchGenerationRef = useRef(0);
 
   useEffect(() => () => clearTimeout(searchTimerRef.current), []);
 
-  // Estado para detalles extra
-  const [extraDetails, setExtraDetails] = useState({
-    genres: [],
-    cast: [],
-    trailer: null,
-    imdb: null,
-  });
-
-  // Guardar favoritos en localStorage cuando cambian
   useEffect(() => {
-    localStorage.setItem("cineRadarFavorites", JSON.stringify(favorites));
+    try {
+      localStorage.setItem("cineRadarFavorites", JSON.stringify(favorites));
+    } catch {
+      // Ignore storage quota or privacy-mode write errors.
+    }
   }, [favorites]);
 
-  // Función para alternar favorito
-  const toggleFavorite = (movie) => {
+  const toggleFavorite = useCallback((movie) => {
     setFavorites((prev) => {
       const exists = prev.some((fav) => fav.id === movie.id);
-      if (exists) {
-        return prev.filter((fav) => fav.id !== movie.id);
-      } else {
-        return [...prev, movie];
-      }
+      return exists ? prev.filter((fav) => fav.id !== movie.id) : [...prev, movie];
     });
-  };
-
-  // Saber si una película es favorita
-  const isFavorite = (movie) => favorites.some((fav) => fav.id === movie.id);
-  // Cargar detalles extra al seleccionar película
-  useEffect(() => {
-    if (!selectedMovie) {
-      setExtraDetails({ genres: [], cast: [], trailer: null, imdb: null });
-      return;
-    }
-    (async () => {
-      const [details, credits, videos, external] = await Promise.all([
-        fetchMovieDetails(selectedMovie.id),
-        fetchMovieCredits(selectedMovie.id),
-        fetchMovieVideos(selectedMovie.id),
-        fetchExternalIds(selectedMovie.id),
-      ]);
-      const trailer = (videos.results || []).find(
-        (v) => v.type === "Trailer" && v.site === "YouTube"
-      );
-      setExtraDetails({
-        genres: details.genres || [],
-        cast: (credits.cast || []).slice(0, 6),
-        trailer: trailer
-          ? `https://www.youtube.com/watch?v=${trailer.key}`
-          : null,
-        imdb: external.imdb_id
-          ? `https://www.imdb.com/title/${external.imdb_id}`
-          : null,
-      });
-    })();
-  }, [selectedMovie]);
-
-  const urlBase = "https://api.themoviedb.org/3/search/movie";
-  const urlDiscover = "https://api.themoviedb.org/3/discover/movie";
-  const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
-
-  // Cargar contenido inicial al montar el componente
-  useEffect(() => {
-    loadHomeContent();
   }, []);
 
-  const loadHomeContent = async () => {
+  const isFavorite = useCallback(
+    (movie) => favorites.some((fav) => fav.id === movie.id),
+    [favorites]
+  );
+
+  const loadHomeContent = useCallback(async () => {
+    setIsHomeLoading(true);
+    setHomeError("");
     try {
-      const [trending, topRated, upcoming, popular] = await Promise.all([
-        // Películas en tendencia
+      const responses = await Promise.all([
         fetch(
           `https://api.themoviedb.org/3/trending/movie/week?api_key=${API_KEY}&language=es-ES`
         ),
-        // Mejor calificadas
         fetch(
-          `${urlDiscover}?api_key=${API_KEY}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=1000&page=1`
+          `${URL_DISCOVER}?api_key=${API_KEY}&language=es-ES&sort_by=vote_average.desc&vote_count.gte=1000&page=1`
         ),
-        // Próximas a estrenar
         fetch(
           `https://api.themoviedb.org/3/movie/upcoming?api_key=${API_KEY}&language=es-ES&page=1`
         ),
-        // Populares
         fetch(
-          `${urlDiscover}?api_key=${API_KEY}&language=es-ES&sort_by=popularity.desc&page=1`
+          `${URL_DISCOVER}?api_key=${API_KEY}&language=es-ES&sort_by=popularity.desc&page=1`
         ),
       ]);
 
-      const [trendingData, topRatedData, upcomingData, popularData] =
-        await Promise.all([
-          trending.json(),
-          topRated.json(),
-          upcoming.json(),
-          popular.json(),
-        ]);
+      const failed = responses.find((response) => !response.ok);
+      if (failed) {
+        throw new Error(`TMDB returned status ${failed.status}`);
+      }
 
-      // Filtrar películas sin imagen
-      const filterWithPoster = (arr) =>
-        (arr || []).filter((movie) => movie.poster_path && movie.poster_path !== "");
+      const [trendingData, topRatedData, upcomingData, popularData] =
+        await Promise.all(responses.map((response) => response.json()));
+
+      const trending = filterWithPoster(trendingData.results).slice(0, 16);
+
       setHomeMovies({
-        trending: filterWithPoster(trendingData.results).slice(0, 16) || [],
-        topRated: filterWithPoster(topRatedData.results).slice(0, 16) || [],
-        upcoming: filterWithPoster(upcomingData.results).slice(0, 16) || [],
-        popular: filterWithPoster(popularData.results).slice(0, 16) || [],
+        trending,
+        topRated: filterWithPoster(topRatedData.results).slice(0, 16),
+        upcoming: filterWithPoster(upcomingData.results).slice(0, 16),
+        popular: filterWithPoster(popularData.results).slice(0, 16),
       });
     } catch (error) {
+      setHomeError(
+        "No pudimos cargar el catálogo inicial. Verificá tu conexión o intentá de nuevo."
+      );
       console.error("Error cargando contenido inicial:", error);
+    } finally {
+      setIsHomeLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    loadHomeContent();
+  }, [loadHomeContent]);
+
+  const featuredMovieId = homeMovies.trending[0]?.id ?? null;
+
+  // Load featured metadata independently so home rows render immediately.
+  // Lives in MovieApp so returning from search to Home reuses cached details without refetching.
+  useEffect(() => {
+    if (featuredMovieId === null) {
+      setFeaturedDetails(null);
+      setIsFeaturedDetailsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    setFeaturedDetails(null);
+    setIsFeaturedDetailsLoading(true);
+
+    (async () => {
+      try {
+        const data = await fetchMovieDetails(featuredMovieId, "es-ES", { signal });
+        if (!signal.aborted) {
+          setFeaturedDetails(data);
+        }
+      } catch (error) {
+        if (error?.name === "AbortError" || signal.aborted) return;
+        setFeaturedDetails(null);
+      } finally {
+        if (!signal.aborted) {
+          setIsFeaturedDetailsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+    };
+  }, [featuredMovieId]);
+
+  const resetToHome = useCallback(() => {
+    searchGenerationRef.current += 1;
+    clearTimeout(searchTimerRef.current);
+    setIsSearchActive(false);
+    setIsSearching(false);
+    setMovieList([]);
+    setSelectedMovie(null);
+    setSearch("");
+    setFilters(DEFAULT_FILTERS);
+    setErrorMsg("");
+  }, []);
+
+  const fetchMovies = async (query, nextFilters) => {
+    clearTimeout(searchTimerRef.current);
+    setShowFavorites(false);
+    setIsSearchActive(true);
+    setIsSearching(true);
+    const generation = ++searchGenerationRef.current;
+
+    try {
+      setErrorMsg("");
+      let results = [];
+
+      if (query.trim()) {
+        const url = `${URL_SEARCH}?query=${encodeURIComponent(query)}&api_key=${API_KEY}&language=es-ES`;
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`TMDB returned status ${response.status}`);
+        }
+        const data = await response.json();
+        results = Array.isArray(data.results) ? data.results : [];
+
+        if (nextFilters.year) {
+          if (nextFilters.year.includes(",")) {
+            const [startYear, endYear] = nextFilters.year.split(",");
+            results = results.filter((movie) => {
+              const year = movie.release_date ? parseInt(movie.release_date.slice(0, 4), 10) : null;
+              return year && year >= parseInt(startYear, 10) && year <= parseInt(endYear, 10);
+            });
+          } else {
+            results = results.filter((movie) => {
+              const year = movie.release_date ? movie.release_date.slice(0, 4) : null;
+              return year === nextFilters.year;
+            });
+          }
+        }
+
+        if (nextFilters.genre) {
+          results = results.filter(
+            (movie) => movie.genre_ids && movie.genre_ids.includes(Number(nextFilters.genre))
+          );
+        }
+      } else {
+        let url = `${URL_DISCOVER}?api_key=${API_KEY}&language=es-ES&sort_by=${nextFilters.sortBy}`;
+        if (nextFilters.year) {
+          if (nextFilters.year.includes(",")) {
+            const [startYear, endYear] = nextFilters.year.split(",");
+            url += `&primary_release_date.gte=${startYear}-01-01&primary_release_date.lte=${endYear}-12-31`;
+          } else {
+            url += `&primary_release_year=${nextFilters.year}`;
+          }
+        }
+        if (nextFilters.genre) {
+          url += `&with_genres=${nextFilters.genre}`;
+        }
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`TMDB returned status ${response.status}`);
+        }
+        const data = await response.json();
+        results = Array.isArray(data.results) ? data.results : [];
+      }
+
+      if (nextFilters.rating) {
+        const ratingValue = parseFloat(nextFilters.rating);
+        if (ratingValue <= 5.5) {
+          results = results.filter((movie) => movie.vote_average <= ratingValue);
+        } else {
+          results = results.filter((movie) => movie.vote_average >= ratingValue);
+        }
+      }
+
+      if (query.trim()) {
+        if (nextFilters.sortBy === "vote_average.desc") {
+          results.sort((a, b) => b.vote_average - a.vote_average);
+        } else if (nextFilters.sortBy === "release_date.desc") {
+          results.sort((a, b) => new Date(b.release_date) - new Date(a.release_date));
+        } else if (nextFilters.sortBy === "title.asc") {
+          results.sort((a, b) => a.title.localeCompare(b.title));
+        }
+      }
+
+      const filteredResults = filterWithPoster(results);
+      if (generation !== searchGenerationRef.current) return;
+
+      setMovieList(filteredResults);
+      setSelectedMovie(null);
+      if (filteredResults.length === 0) {
+        setErrorMsg("No se encontraron resultados para tu búsqueda.");
+      }
+    } catch (error) {
+      if (generation !== searchGenerationRef.current) return;
+      setMovieList([]);
+      setErrorMsg(
+        "Ocurrió un error al buscar películas. Verificá tu conexión o intentá más tarde."
+      );
+      console.error("Error al buscar peliculas: ", error);
+    } finally {
+      if (generation === searchGenerationRef.current) {
+        setIsSearching(false);
+      }
+    }
+  };
+
+  const updateResults = (title, nextFilters) => {
+    if (!title.trim() && !hasActiveFilters(nextFilters)) {
+      resetToHome();
+      return;
+    }
+    fetchMovies(title, nextFilters);
   };
 
   const handleInputChange = ({ target }) => {
@@ -163,129 +313,13 @@ export const MovieApp = () => {
       return;
     }
 
-    // Usar el mismo envío que Enter y Buscar, con los filtros vigentes.
+    // Reuse the same submit path as Enter and the Buscar button with current filters.
     searchTimerRef.current = setTimeout(() => form.requestSubmit(), SEARCH_DELAY_MS);
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    // Un envío explícito vacío permite explorar el catálogo.
     fetchMovies(search, filters);
-  };
-
-  const updateResults = (title, nextFilters) => {
-    if (!title.trim() && !hasActiveFilters(nextFilters)) {
-      resetToHome();
-      return;
-    }
-    fetchMovies(title, nextFilters);
-  };
-
-  const fetchMovies = async (search, filters) => {
-    clearTimeout(searchTimerRef.current);
-    setShowFavorites(false);
-    setIsSearchActive(true);
-    const generation = ++searchGenerationRef.current;
-    try {
-      setErrorMsg("");
-      let url;
-      let results = [];
-
-      // Si hay búsqueda por texto, usar search y filtrar por año/rango en frontend
-      if (search.trim()) {
-        url = `${urlBase}?query=${search}&api_key=${API_KEY}&language=es-ES`;
-        const response = await fetch(url);
-        const data = await response.json();
-        results = data.results || [];
-
-        // Filtrar por año/rango en frontend
-        if (filters.year) {
-          if (filters.year.includes(",")) {
-            const [startYear, endYear] = filters.year.split(",");
-            results = results.filter((movie) => {
-              const y = movie.release_date
-                ? parseInt(movie.release_date.slice(0, 4))
-                : null;
-              return y && y >= parseInt(startYear) && y <= parseInt(endYear);
-            });
-          } else {
-            results = results.filter((movie) => {
-              const y = movie.release_date
-                ? movie.release_date.slice(0, 4)
-                : null;
-              return y === filters.year;
-            });
-          }
-        }
-        // Filtrar por género en frontend
-        if (filters.genre) {
-          results = results.filter(
-            (movie) =>
-              movie.genre_ids && movie.genre_ids.includes(Number(filters.genre))
-          );
-        }
-      } else {
-        // Si no hay búsqueda por texto, usar discover normalmente
-        url = `${urlDiscover}?api_key=${API_KEY}&language=es-ES`;
-        url += `&sort_by=${filters.sortBy}`;
-        if (filters.year) {
-          if (filters.year.includes(",")) {
-            const [startYear, endYear] = filters.year.split(",");
-            url += `&primary_release_date.gte=${startYear}-01-01&primary_release_date.lte=${endYear}-12-31`;
-          } else {
-            url += `&primary_release_year=${filters.year}`;
-          }
-        }
-        if (filters.genre) url += `&with_genres=${filters.genre}`;
-        const response = await fetch(url);
-        const data = await response.json();
-        results = data.results || [];
-      }
-
-      // Filtros adicionales
-      if (filters.rating) {
-        const ratingValue = parseFloat(filters.rating);
-        // Si la opción es de regulares (5.5 o menos), filtrar por <=
-        if (ratingValue <= 5.5) {
-          results = results.filter(
-            (movie) => movie.vote_average <= ratingValue
-          );
-        } else {
-          results = results.filter(
-            (movie) => movie.vote_average >= ratingValue
-          );
-        }
-      }
-      if (search.trim()) {
-        if (filters.sortBy === "vote_average.desc") {
-          results.sort((a, b) => b.vote_average - a.vote_average);
-        } else if (filters.sortBy === "release_date.desc") {
-          results.sort(
-            (a, b) => new Date(b.release_date) - new Date(a.release_date)
-          );
-        } else if (filters.sortBy === "title.asc") {
-          results.sort((a, b) => a.title.localeCompare(b.title));
-        }
-      }
-
-      // Filtrar películas sin imagen
-      const filteredResults = results.filter(
-        (movie) => movie.poster_path && movie.poster_path !== ""
-      );
-      if (generation !== searchGenerationRef.current) return;
-      setMovieList(filteredResults);
-      setSelectedMovie(null);
-      if (results.length === 0) {
-        setErrorMsg("No se encontraron resultados para tu búsqueda.");
-      }
-      console.log(results);
-    } catch (error) {
-      if (generation !== searchGenerationRef.current) return;
-      setErrorMsg(
-        "Ocurrió un error al buscar películas. Verifica tu conexión o intenta más tarde."
-      );
-      console.error("Error al buscar peliculas: ", error);
-    }
   };
 
   const applyFilters = (nextFilters) => {
@@ -297,311 +331,63 @@ export const MovieApp = () => {
     applyFilters({ ...filters, [filterType]: value });
   };
 
-  const toggleFilters = () => {
-    setShowFilters(!showFilters);
+  const handleClearFilters = () => {
+    if (hasActiveFilters(filters)) {
+      applyFilters(DEFAULT_FILTERS);
+    }
   };
 
-  const handleMovieClick = (movie) => {
-    setSelectedMovie(selectedMovie?.id === movie.id ? null : movie);
+  const handleGoHome = () => {
+    setShowFavorites(false);
+    resetToHome();
   };
 
-  const resetToHome = () => {
+  const handleShowExplore = () => {
+    if (!showFavorites) return;
     searchGenerationRef.current += 1;
     clearTimeout(searchTimerRef.current);
+    setShowFavorites(false);
+    setSelectedMovie(null);
+  };
+
+  const handleShowFavorites = () => {
+    if (showFavorites) return;
+    searchGenerationRef.current += 1;
+    clearTimeout(searchTimerRef.current);
+    setShowFavorites(true);
     setIsSearchActive(false);
+    setIsSearching(false);
+    setSearch("");
     setMovieList([]);
     setSelectedMovie(null);
-    setSearch("");
-    setFilters(DEFAULT_FILTERS);
+    setErrorMsg("");
   };
 
-  // Efecto para hacer scroll a la expansión cuando se selecciona una película
-  useEffect(() => {
-    if (selectedMovie && expansionRef.current) {
-      // Pequeño delay para que la animación de expansión comience primero
-      setTimeout(() => {
-        const element = expansionRef.current;
-        const elementRect = element.getBoundingClientRect();
-        const elementTop = elementRect.top + window.scrollY;
-        const elementHeight = elementRect.height;
-        const windowHeight = window.innerHeight;
+  const handleSelectMovie = useCallback((movie) => {
+    setSelectedMovie(movie);
+  }, []);
 
-        // Calcular la posición para centrar exactamente la carta en la pantalla
-        const targetScrollPosition =
-          elementTop - windowHeight / 2 + elementHeight / 2;
+  const handleCloseQuickView = useCallback(() => {
+    setSelectedMovie(null);
+  }, []);
 
-        window.scrollTo({
-          top: targetScrollPosition,
-          behavior: "smooth",
-        });
-      }, 150);
-    }
-  }, [selectedMovie]);
-
-  // Función para calcular cuántas películas caben por fila (aproximado)
-  const getMoviesPerRow = () => {
-    // Asumiendo un ancho mínimo de 280px + gap de 30px
-    const containerWidth = window.innerWidth * 0.85; // 85% del ancho
-    const movieWidth = 280 + 30; // ancho mínimo + gap
-    return Math.floor(containerWidth / movieWidth) || 1;
-  };
-
-  // Función para organizar las películas con la expansión en el lugar correcto
-  const organizedMovies = useMemo(() => {
-    if (!selectedMovie || !movieList || movieList.length === 0) {
-      return movieList?.map((movie) => ({ type: "movie", data: movie })) || [];
-    }
-
-    const moviesPerRow = getMoviesPerRow();
-    const selectedIndex = movieList.findIndex(
-      (movie) => movie.id === selectedMovie.id
-    );
-    const rowOfSelected = Math.floor(selectedIndex / moviesPerRow);
-    const startOfRowIndex = rowOfSelected * moviesPerRow;
-
-    const result = [];
-
-    // Agregar películas hasta el inicio de la fila seleccionada
-    for (let i = 0; i < startOfRowIndex && i < movieList.length; i++) {
-      result.push({ type: "movie", data: movieList[i] });
-    }
-
-    // Agregar la expansión ANTES de la fila seleccionada
-    result.push({ type: "expansion", data: selectedMovie });
-
-    // Agregar el resto de las películas (incluyendo la fila completa donde está la seleccionada)
-    for (let i = startOfRowIndex; i < movieList.length; i++) {
-      result.push({ type: "movie", data: movieList[i] });
-    }
-
-    return result;
-  }, [selectedMovie, movieList]);
-
-  // Función para hacer scroll en las listas horizontales
-  const scrollHorizontal = (containerId, direction) => {
-    const container = document.getElementById(containerId);
-    if (container) {
-      const scrollAmount = 400; // Pixels a desplazar
-      const newScrollLeft =
-        direction === "left"
-          ? container.scrollLeft - scrollAmount
-          : container.scrollLeft + scrollAmount;
-
-      container.scrollTo({
-        left: newScrollLeft,
-        behavior: "smooth",
-      });
-    }
-  };
-
-  // Reemplazar renderMovieSection para mostrar expansión arriba en búsqueda
-  const renderMovieSection = (title, movies, sectionId) => (
-    <>
-      {/* Si la sección es la seleccionada, mostrar la expansión arriba */}
-      {selectedSection === sectionId && selectedMovie && (
-        <div
-          className="expansion-row"
-          ref={expansionRef}
-          role="region"
-          aria-label={`Detalles de la película ${
-            selectedMovie?.title || selectedMovie?.original_title || ""
-          }`}
-          tabIndex={-1}
-        >
-          <div
-            className="selected-movie-poster"
-            style={{ position: "relative" }}
-          >
-            <img
-              src={`https://image.tmdb.org/t/p/w500${selectedMovie.poster_path}`}
-              alt={selectedMovie.title}
-            />
-            <button
-              className={`fav-btn${isFavorite(selectedMovie) ? " active" : ""}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleFavorite(selectedMovie);
-              }}
-              aria-label={
-                isFavorite(selectedMovie)
-                  ? "Quitar de favoritos"
-                  : "Agregar a favoritos"
-              }
-              title={
-                isFavorite(selectedMovie)
-                  ? "Quitar de favoritos"
-                  : "Agregar a favoritos"
-              }
-              style={{ zIndex: 5 }}
-            >
-              {isFavorite(selectedMovie) ? "★" : "☆"}
-            </button>
-            {extraDetails.trailer && (
-              <a
-                href={extraDetails.trailer}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="trailer-link"
-                aria-label="Ver trailer en YouTube"
-                tabIndex={0}
-                style={{
-                  display: "block",
-                  marginTop: 12,
-                  textAlign: "center",
-                  color: "#e879f9",
-                  fontWeight: 600,
-                }}
-              >
-                ▶️ Ver Trailer
-              </a>
-            )}
-          </div>
-          <div className="selected-movie-details">
-            <button
-              className="close-btn"
-              style={{ position: "absolute", top: 10, right: 10, zIndex: 2 }}
-              onClick={() => setSelectedMovie(null)}
-              aria-label="Cerrar detalles de la película"
-              tabIndex={0}
-            >
-              ✖
-            </button>
-            <h3 tabIndex={0}>{selectedMovie.title}</h3>
-            <p>
-              <strong>Fecha de lanzamiento:</strong>{" "}
-              {selectedMovie.release_date}
-            </p>
-            <p>
-              <strong>Puntuación:</strong> {selectedMovie.vote_average}/10
-            </p>
-            <p>
-              <strong>Géneros:</strong>{" "}
-              {extraDetails.genres.map((g) => g.name).join(", ") || "-"}
-            </p>
-            <p>
-              <strong>Elenco:</strong>{" "}
-              {extraDetails.cast.map((a) => a.name).join(", ") || "-"}
-            </p>
-            <p>
-              <strong>Descripción:</strong>{" "}
-              {selectedMovie.overview || "Sin descripción disponible."}
-            </p>
-            {extraDetails.imdb && (
-              <a
-                href={extraDetails.imdb}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Ver en IMDB"
-                tabIndex={0}
-                style={{
-                  color: "#f5c518",
-                  fontWeight: 700,
-                  textDecoration: "underline",
-                  marginRight: 12,
-                }}
-              >
-                Ver en IMDB
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-      <div className="movie-section" key={sectionId}>
-        <h2 className="section-title">{title}</h2>
-        <div className="movie-list-container">
-          <button
-            className="scroll-btn scroll-btn-left"
-            onClick={() => scrollHorizontal(`list-${sectionId}`, "left")}
-            aria-label="Desplazar izquierda"
-          >
-            ←
-          </button>
-          <div className="movie-horizontal-list" id={`list-${sectionId}`}>
-            {movies.map((movie) => (
-              <div
-                key={movie.id}
-                className="movie-card-small"
-                onClick={() => {
-                  setSelectedMovie(movie);
-                  setSelectedSection(sectionId);
-                }}
-                role="button"
-                aria-label={`Ver detalles de ${movie.title}`}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    setSelectedMovie(movie);
-                    setSelectedSection(sectionId);
-                  }
-                }}
-                style={{ position: "relative" }}
-              >
-                <img
-                  src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
-                  alt={movie.title}
-                  onError={(e) => {
-                    e.target.src =
-                      "https://via.placeholder.com/300x450/1a0f23/e879f9?text=Sin+Imagen";
-                  }}
-                />
-                <button
-                  className={`fav-btn${isFavorite(movie) ? " active" : ""}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleFavorite(movie);
-                  }}
-                  aria-label={
-                    isFavorite(movie)
-                      ? "Quitar de favoritos"
-                      : "Agregar a favoritos"
-                  }
-                  title={
-                    isFavorite(movie)
-                      ? "Quitar de favoritos"
-                      : "Agregar a favoritos"
-                  }
-                  style={{ zIndex: 5 }}
-                >
-                  {isFavorite(movie) ? "★" : "☆"}
-                </button>
-                <div className="movie-title movie-title-small">
-                  <h3>{movie.title}</h3>
-                  <p className="movie-rating">
-                    ⭐ {movie.vote_average ? movie.vote_average.toFixed(1) : "N/A"}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button
-            className="scroll-btn scroll-btn-right"
-            onClick={() => scrollHorizontal(`list-${sectionId}`, "right")}
-            aria-label="Desplazar derecha"
-          >
-            →
-          </button>
-        </div>
-      </div>
-    </>
-  );
-
-  // SEO: título dinámico y meta tags
   useEffect(() => {
     let title = "CineRadar - Buscador de Películas";
     if (selectedMovie) {
-      title = `${
-        selectedMovie.title || selectedMovie.original_title
-      } | CineRadar`;
-    } else if (isSearchActive && search) {
-      title = `Resultados para "${search}" | CineRadar`;
+      title = `${selectedMovie.title || selectedMovie.original_title} | CineRadar`;
+    } else if (showFavorites) {
+      title = "Favoritos | CineRadar";
+    } else if (isSearchActive && search.trim()) {
+      title = `Resultados para "${search.trim()}" | CineRadar`;
     }
     document.title = title;
-    // Meta description
+
     let desc =
-      "Explora y descubre películas populares, tendencias, estrenos y más con CineRadar. Filtros avanzados, trailers, elenco y enlaces a IMDB.";
-    if (selectedMovie) {
-      desc = selectedMovie.overview || desc;
+      "Explora y descubre películas populares, tendencias, estrenos y más con CineRadar. Filtros automáticos, tráilers, elenco y enlaces a IMDb.";
+    if (selectedMovie?.overview) {
+      desc = selectedMovie.overview;
     }
+
     let metaDesc = document.querySelector('meta[name="description"]');
     if (!metaDesc) {
       metaDesc = document.createElement("meta");
@@ -609,7 +395,7 @@ export const MovieApp = () => {
       document.head.appendChild(metaDesc);
     }
     metaDesc.content = desc;
-    // Meta keywords
+
     let metaKeywords = document.querySelector('meta[name="keywords"]');
     if (!metaKeywords) {
       metaKeywords = document.createElement("meta");
@@ -617,540 +403,197 @@ export const MovieApp = () => {
       document.head.appendChild(metaKeywords);
     }
     metaKeywords.content =
-      "películas, buscador, cine, trailers, elenco, IMDB, géneros, estrenos, populares, tendencias, CineRadar";
-  }, [selectedMovie, isSearchActive, search]);
+      "películas, buscador, cine, trailers, elenco, IMDb, géneros, estrenos, populares, tendencias, CineRadar";
+  }, [selectedMovie, showFavorites, isSearchActive, search]);
+
+  const activeFilters = hasActiveFilters(filters);
+  const activeFilterCount = countActiveFilters(filters);
+  const resultsTitle = search.trim()
+    ? `Resultados para "${search.trim()}"`
+    : "Catálogo filtrado";
 
   return (
-    <div className="container">
-      <div className="favorites-bar">
-        <button
-          className="favorites-toggle-btn"
-          onClick={() => {
-            searchGenerationRef.current += 1;
-            clearTimeout(searchTimerRef.current);
-            setShowFavorites((v) => {
-              const next = !v;
-              if (next) {
-                setIsSearchActive(false);
-                setSearch("");
-                setMovieList([]);
-                setSelectedMovie(null);
-                setSelectedSection(null);
-              }
-              return next;
-            });
-          }}
-        >
-          {showFavorites ? "Ver Todas" : "⭐ Favoritos"}
-        </button>
-      </div>
-      <h1 className="title">📽️CineRadar📡</h1>
-
-      <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          placeholder="Escribí una pelicula"
-          value={search}
-          onChange={handleInputChange}
-        />
-
-        <button className="search-button" type="submit">
-          Buscar
-        </button>
-        <button
-          className="filter-toggle-btn"
-          type="button"
-          onClick={toggleFilters}
-        >
-          {showFilters ? "Ocultar Filtros" : "Mostrar Filtros"}
-        </button>
-      </form>
-
-      {/* Botón para volver al inicio */}
-      {isSearchActive && (
-        <div className="back-to-home">
-          <button className="back-home-btn" onClick={resetToHome}>
-            🏠 Volver al Inicio
-          </button>
-        </div>
-      )}
+    <div className="app-shell">
+      <Navbar
+        search={search}
+        onSearchChange={handleInputChange}
+        onSubmit={handleSubmit}
+        showFavorites={showFavorites}
+        favoritesCount={favorites.length}
+        showFilters={showFilters}
+        activeFilterCount={activeFilterCount}
+        onGoHome={handleGoHome}
+        onShowExplore={handleShowExplore}
+        onShowFavorites={handleShowFavorites}
+        onToggleFilters={() => setShowFilters((prev) => !prev)}
+      />
 
       {showFilters && (
-        <div className="filters-container">
-          <div className="filter-group">
-            <label>Año:</label>
-            <select
-              value={filters.year}
-              onChange={(e) => handleFilterChange("year", e.target.value)}
-            >
-              <option value="">Todos los años</option>
-              <option value="2024">2024</option>
-              <option value="2023">2023</option>
-              <option value="2022">2022</option>
-              <option value="2021">2021</option>
-              <option value="2020">2020</option>
-              <option value="2019">2019</option>
-              <option value="2018">2018</option>
-              <option value="2017">2017</option>
-              <option value="2016">2016</option>
-              <option value="2015">2015</option>
-              <option value="2014">2014</option>
-              <option value="2013">2013</option>
-              <option value="2012">2012</option>
-              <option value="2011">2011</option>
-              <option value="2010">2010</option>
-              <optgroup label="Décadas anteriores">
-                <option value="2000,2009">2000-2009</option>
-                <option value="1990,1999">1990-1999</option>
-                <option value="1980,1989">1980-1989</option>
-                <option value="1970,1979">1970-1979</option>
-                <option value="1960,1969">1960-1969</option>
-                <option value="1950,1959">1950-1959</option>
-                <option value="1900,1949">1900-1949</option>
-              </optgroup>
-            </select>
-          </div>
-
-          <div className="filter-group">
-            <label>Género:</label>
-            <select
-              value={filters.genre}
-              onChange={(e) => handleFilterChange("genre", e.target.value)}
-            >
-              <option value="">Todos los géneros</option>
-              <option value="28">Acción</option>
-              <option value="12">Aventura</option>
-              <option value="16">Animación</option>
-              <option value="35">Comedia</option>
-              <option value="80">Crimen</option>
-              <option value="99">Documental</option>
-              <option value="18">Drama</option>
-              <option value="10751">Familiar</option>
-              <option value="14">Fantasía</option>
-              <option value="36">Historia</option>
-              <option value="27">Terror</option>
-              <option value="10402">Música</option>
-              <option value="9648">Misterio</option>
-              <option value="10749">Romance</option>
-              <option value="878">Ciencia ficción</option>
-              <option value="10770">Película de TV</option>
-              <option value="53">Suspense</option>
-              <option value="10752">Guerra</option>
-              <option value="37">Western</option>
-            </select>
-          </div>
-
-          <div className="filter-group">
-            <label>Calificación mínima:</label>
-            <select
-              value={filters.rating}
-              onChange={(e) => handleFilterChange("rating", e.target.value)}
-            >
-              <option value="">Cualquier calificación</option>
-              <optgroup label="Excelentes">
-                <option value="9">9.0+ ⭐⭐⭐ Obras maestras</option>
-                <option value="8.5">8.5+ ⭐⭐⭐ Excepcionales</option>
-                <option value="8">8.0+ ⭐⭐ Muy buenas</option>
-              </optgroup>
-              <optgroup label="Buenas">
-                <option value="7.5">7.5+ ⭐⭐ Recomendadas</option>
-                <option value="7">7.0+ ⭐ Buenas</option>
-                <option value="6.5">6.5+ ⭐ Decentes</option>
-                <option value="6">6.0+ Aceptables</option>
-              </optgroup>
-              <optgroup label="Regulares">
-                <option value="5.5">5.5- Mediocres</option>
-                <option value="5">5.0- Regulares</option>
-                <option value="4">4.0- Malas</option>
-                <option value="3">3.0- Muy malas</option>
-              </optgroup>
-            </select>
-          </div>
-
-          <div className="filter-group">
-            <label>Ordenar por:</label>
-            <select
-              value={filters.sortBy}
-              onChange={(e) => handleFilterChange("sortBy", e.target.value)}
-            >
-              <option value="popularity.desc">Popularidad</option>
-              <option value="vote_average.desc">Mejor calificación</option>
-              <option value="release_date.desc">Más recientes</option>
-              <option value="title.asc">Título (A-Z)</option>
-            </select>
-          </div>
-
-          <div className="filter-actions">
-            <button
-              type="button"
-              className="clear-filters-btn"
-              onClick={() => {
-                if (hasActiveFilters(filters)) applyFilters(DEFAULT_FILTERS);
-              }}
-            >
-              Limpiar Filtros
-            </button>
-          </div>
-        </div>
+        <FilterBar
+          filters={filters}
+          hasActive={activeFilters}
+          onFilterChange={handleFilterChange}
+          onClearFilters={handleClearFilters}
+        />
       )}
 
-      {/* Sección de favoritos */}
-      {showFavorites ? (
-        <div className="favorites-section">
-          <h2 className="section-title">⭐ Tus Favoritos</h2>
-          {favorites.length === 0 ? (
-            <p style={{ textAlign: "center", color: "#aaa" }}>
-              No tienes películas favoritas aún.
-            </p>
-          ) : (
-            <div className="movie-list">
-              {favorites.map((movie) => (
-                <div
-                  key={movie.id}
-                  className="movie-card"
-                  onClick={() => handleMovieClick(movie)}
-                  style={{ position: "relative" }}
-                >
-                  <img
-                    src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
-                    alt={movie.title || movie.original_title}
-                  />
-                  <button
-                    className={`fav-btn${isFavorite(movie) ? " active" : ""}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleFavorite(movie);
-                    }}
-                    aria-label={
-                      isFavorite(movie)
-                        ? "Quitar de favoritos"
-                        : "Agregar a favoritos"
-                    }
-                    title={
-                      isFavorite(movie)
-                        ? "Quitar de favoritos"
-                        : "Agregar a favoritos"
-                    }
-                  >
-                    {isFavorite(movie) ? "★" : "☆"}
-                  </button>
-                  <div className="movie-title">
-                    <h3>{movie.title || movie.original_title}</h3>
-                    <p className="movie-rating">
-                      ⭐{" "}
-                      {movie.vote_average
-                        ? movie.vote_average.toFixed(1)
-                        : "N/A"}
-                    </p>
-                  </div>
-                </div>
-              ))}
+      <main className="app-main">
+        {showFavorites ? (
+          <section className="page-section" aria-labelledby="favorites-heading">
+            <div className="view-header">
+              <div className="view-header-title">
+                <h1 id="favorites-heading" className="page-title">
+                  Tus Favoritos
+                </h1>
+                {favorites.length > 0 && (
+                  <span className="results-count">{favorites.length}</span>
+                )}
+              </div>
             </div>
-          )}
-          {/* Expansión de detalles SOLO para favoritos */}
-          {selectedMovie &&
-            favorites.some((f) => f.id === selectedMovie.id) && (
-              <div
-                className="expansion-row"
-                ref={expansionRef}
-                role="region"
-                aria-label={`Detalles de la película ${
-                  selectedMovie?.title || selectedMovie?.original_title || ""
-                }`}
-                tabIndex={-1}
-              >
-                <div
-                  className="selected-movie-poster"
-                  style={{ position: "relative" }}
+
+            {favorites.length === 0 ? (
+              <div className="empty-state">
+                <span className="empty-state-icon" aria-hidden="true">
+                  <StarIcon size={24} />
+                </span>
+                <h2>Todavía no guardaste películas</h2>
+                <p>
+                  Tocá la estrella en cualquier póster para armar tu selección local.
+                </p>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleShowExplore}
                 >
-                  <img
-                    src={`https://image.tmdb.org/t/p/w500${selectedMovie.poster_path}`}
-                    alt={selectedMovie.title}
+                  Explorar catálogo
+                </button>
+              </div>
+            ) : (
+              <div className="movie-grid">
+                {favorites.map((movie) => (
+                  <MovieCard
+                    key={movie.id}
+                    movie={movie}
+                    isSelected={selectedMovie?.id === movie.id}
+                    favorite={isFavorite(movie)}
+                    onSelect={handleSelectMovie}
+                    onToggleFavorite={toggleFavorite}
                   />
-                  <button
-                    className={`fav-btn${
-                      isFavorite(selectedMovie) ? " active" : ""
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleFavorite(selectedMovie);
-                    }}
-                    aria-label={
-                      isFavorite(selectedMovie)
-                        ? "Quitar de favoritos"
-                        : "Agregar a favoritos"
-                    }
-                    title={
-                      isFavorite(selectedMovie)
-                        ? "Quitar de favoritos"
-                        : "Agregar a favoritos"
-                    }
-                    style={{ zIndex: 5 }}
-                  >
-                    {isFavorite(selectedMovie) ? "★" : "☆"}
-                  </button>
-                  {extraDetails.trailer && (
-                    <a
-                      href={extraDetails.trailer}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="trailer-link"
-                      aria-label="Ver trailer en YouTube"
-                      tabIndex={0}
-                      style={{
-                        display: "block",
-                        marginTop: 12,
-                        textAlign: "center",
-                        color: "#e879f9",
-                        fontWeight: 600,
-                      }}
-                    >
-                      ▶️ Ver Trailer
-                    </a>
-                  )}
-                </div>
-                <div className="selected-movie-details">
-                  <button
-                    className="close-btn"
-                    style={{
-                      position: "absolute",
-                      top: 10,
-                      right: 10,
-                      zIndex: 2,
-                    }}
-                    onClick={() => setSelectedMovie(null)}
-                    aria-label="Cerrar detalles de la película"
-                    tabIndex={0}
-                  >
-                    ✖
-                  </button>
-                  <h3 tabIndex={0}>{selectedMovie.title}</h3>
-                  <p>
-                    <strong>Fecha de lanzamiento:</strong>{" "}
-                    {selectedMovie.release_date}
-                  </p>
-                  <p>
-                    <strong>Puntuación:</strong> {selectedMovie.vote_average}/10
-                  </p>
-                  <p>
-                    <strong>Géneros:</strong>{" "}
-                    {extraDetails.genres.map((g) => g.name).join(", ") || "-"}
-                  </p>
-                  <p>
-                    <strong>Elenco:</strong>{" "}
-                    {extraDetails.cast.map((a) => a.name).join(", ") || "-"}
-                  </p>
-                  <p>
-                    <strong>Descripción:</strong>{" "}
-                    {selectedMovie.overview || "Sin descripción disponible."}
-                  </p>
-                  {extraDetails.imdb && (
-                    <a
-                      href={extraDetails.imdb}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Ver en IMDB"
-                      tabIndex={0}
-                      style={{
-                        color: "#f5c518",
-                        fontWeight: 700,
-                        textDecoration: "underline",
-                        marginRight: 12,
-                      }}
-                    >
-                      Ver en IMDB
-                    </a>
-                  )}
-                </div>
+                ))}
               </div>
             )}
-        </div>
-      ) : (
-        // Secciones de inicio
-        !isSearchActive && (
-          <div className="home-sections">
-            {renderMovieSection(
-              "🔥 Tendencias de la Semana",
-              homeMovies.trending,
-              "trending"
-            )}
-            {renderMovieSection(
-              "⭐ Mejor Calificadas",
-              homeMovies.topRated,
-              "topRated"
-            )}
-            {renderMovieSection(
-              "🎬 Próximas a Estrenar",
-              homeMovies.upcoming,
-              "upcoming"
-            )}
-            {renderMovieSection("🌟 Populares", homeMovies.popular, "popular")}
-          </div>
-        )
-      )}
+          </section>
+        ) : isSearchActive ? (
+          <section className="page-section" aria-labelledby="results-heading">
+            <div className="view-header">
+              <div className="view-header-title">
+                <h1 id="results-heading" className="page-title">
+                  {resultsTitle}
+                </h1>
+                {!isSearching && movieList.length > 0 && (
+                  <span className="results-count">{movieList.length}</span>
+                )}
+              </div>
 
-      {/* Resultados de búsqueda */}
-      {isSearchActive && movieList && movieList.length > 0 && (
-        <>
-          <div className="movie-list">
-            {organizedMovies.map((item, index) =>
-              item.type === "movie" ? (
-                <div
-                  key={item.data.id}
-                  className={`movie-card ${
-                    selectedMovie?.id === item.data.id ? "active" : ""
-                  }`}
-                  onClick={() => handleMovieClick(item.data)}
-                  style={{ position: "relative" }}
-                >
-                  <img
-                    src={`https://image.tmdb.org/t/p/w500${item.data.poster_path}`}
-                    alt={item.data.title || item.data.original_title}
+              <button type="button" className="btn-secondary back-home-btn" onClick={resetToHome}>
+                <ArrowLeftIcon size={16} />
+                <span>Volver al Inicio</span>
+              </button>
+            </div>
+
+            {isSearching ? (
+              <div className="movie-grid" aria-label="Cargando resultados">
+                {GRID_SKELETONS.map((key) => (
+                  <MovieCardSkeleton key={key} />
+                ))}
+              </div>
+            ) : errorMsg ? (
+              <div className="status-banner" role="alert">
+                <p>{errorMsg}</p>
+              </div>
+            ) : (
+              <div className="movie-grid">
+                {movieList.map((movie) => (
+                  <MovieCard
+                    key={movie.id}
+                    movie={movie}
+                    isSelected={selectedMovie?.id === movie.id}
+                    favorite={isFavorite(movie)}
+                    onSelect={handleSelectMovie}
+                    onToggleFavorite={toggleFavorite}
                   />
-                  <div className="movie-title">
-                    <h3>{item.data.title || item.data.original_title}</h3>
-                    <p className="movie-rating">
-                      ⭐{" "}
-                      {item.data.vote_average
-                        ? item.data.vote_average.toFixed(1)
-                        : "N/A"}
-                    </p>
-                  </div>
-                  <button
-                    className={`fav-btn${
-                      isFavorite(item.data) ? " active" : ""
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleFavorite(item.data);
-                    }}
-                    aria-label={
-                      isFavorite(item.data)
-                        ? "Quitar de favoritos"
-                        : "Agregar a favoritos"
-                    }
-                    title={
-                      isFavorite(item.data)
-                        ? "Quitar de favoritos"
-                        : "Agregar a favoritos"
-                    }
-                  >
-                    {isFavorite(item.data) ? "★" : "☆"}
-                  </button>
-                </div>
-              ) : (
-                <div
-                  key={`expansion-${index}`}
-                  className="expansion-row"
-                  ref={expansionRef}
-                  role="region"
-                  aria-label={`Detalles de la película ${
-                    item.data.title || item.data.original_title || ""
-                  }`}
-                  tabIndex={-1}
-                >
-                  <div className="selected-movie-poster">
-                    <img
-                      src={`https://image.tmdb.org/t/p/w500${item.data.poster_path}`}
-                      alt={item.data.title}
-                    />
-                    {extraDetails.trailer && (
-                      <a
-                        href={extraDetails.trailer}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="trailer-link"
-                        aria-label="Ver trailer en YouTube"
-                        tabIndex={0}
-                        style={{
-                          display: "block",
-                          marginTop: 12,
-                          textAlign: "center",
-                          color: "#e879f9",
-                          fontWeight: 600,
-                        }}
-                      >
-                        ▶️ Ver Trailer
-                      </a>
-                    )}
-                  </div>
-                  <div className="selected-movie-details">
-                    <button
-                      className="close-btn"
-                      style={{
-                        position: "absolute",
-                        top: 10,
-                        right: 10,
-                        zIndex: 2,
-                      }}
-                      onClick={() => setSelectedMovie(null)}
-                      aria-label="Cerrar detalles de la película"
-                      tabIndex={0}
-                    >
-                      ✖
-                    </button>
-                    <h3 tabIndex={0}>
-                      {item.data.title || item.data.original_title}
-                    </h3>
-                    <p>
-                      <strong>Fecha de lanzamiento:</strong>{" "}
-                      {item.data.release_date}
-                    </p>
-                    <p>
-                      <strong>Puntuación:</strong> {item.data.vote_average}/10
-                    </p>
-                    <p>
-                      <strong>Géneros:</strong>{" "}
-                      {extraDetails.genres.map((g) => g.name).join(", ") || "-"}
-                    </p>
-                    <p>
-                      <strong>Elenco:</strong>{" "}
-                      {extraDetails.cast.map((a) => a.name).join(", ") || "-"}
-                    </p>
-                    <p>
-                      <strong>Descripción:</strong>{" "}
-                      {item.data.overview || "Sin descripción disponible."}
-                    </p>
-                    {extraDetails.imdb && (
-                      <a
-                        href={extraDetails.imdb}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Ver en IMDB"
-                        tabIndex={0}
-                        style={{
-                          color: "#f5c518",
-                          fontWeight: 700,
-                          textDecoration: "underline",
-                          marginRight: 12,
-                        }}
-                      >
-                        Ver en IMDB
-                      </a>
-                    )}
-                  </div>
-                </div>
-              )
+                ))}
+              </div>
+            )}
+          </section>
+        ) : (
+          <div className="home-sections">
+            <h1 className="sr-only">CineRadar — Explorar películas</h1>
+            {homeError && !isHomeLoading ? (
+              <div className="status-banner" role="alert">
+                <p>{homeError}</p>
+                <button type="button" className="btn-secondary" onClick={loadHomeContent}>
+                  Reintentar
+                </button>
+              </div>
+            ) : (
+              <>
+                <MovieRow
+                  title="Tendencias de la Semana"
+                  movies={homeMovies.trending}
+                  loading={isHomeLoading}
+                  selectedMovieId={selectedMovie?.id}
+                  featuredMovieId={featuredMovieId}
+                  isFavorite={isFavorite}
+                  onSelectMovie={handleSelectMovie}
+                  onToggleFavorite={toggleFavorite}
+                />
+                <FeaturedProgramBar
+                  movie={homeMovies.trending[0] ?? null}
+                  details={featuredDetails}
+                  detailsLoading={isFeaturedDetailsLoading}
+                  loading={isHomeLoading}
+                  onOpenQuickView={handleSelectMovie}
+                />
+                <MovieRow
+                  title="Mejor Calificadas"
+                  movies={homeMovies.topRated}
+                  loading={isHomeLoading}
+                  selectedMovieId={selectedMovie?.id}
+                  isFavorite={isFavorite}
+                  onSelectMovie={handleSelectMovie}
+                  onToggleFavorite={toggleFavorite}
+                />
+                <MovieRow
+                  title="Próximas a Estrenar"
+                  movies={homeMovies.upcoming}
+                  loading={isHomeLoading}
+                  selectedMovieId={selectedMovie?.id}
+                  isFavorite={isFavorite}
+                  onSelectMovie={handleSelectMovie}
+                  onToggleFavorite={toggleFavorite}
+                />
+                <MovieRow
+                  title="Populares"
+                  movies={homeMovies.popular}
+                  loading={isHomeLoading}
+                  selectedMovieId={selectedMovie?.id}
+                  isFavorite={isFavorite}
+                  onSelectMovie={handleSelectMovie}
+                  onToggleFavorite={toggleFavorite}
+                />
+              </>
             )}
           </div>
-        </>
-      )}
+        )}
+      </main>
 
-      {/* Mostrar mensaje de error o sin resultados */}
-      {isSearchActive && errorMsg && (
-        <div
-          style={{
-            color: "#ef4444",
-            textAlign: "center",
-            margin: "30px 0",
-            fontWeight: 600,
-            fontSize: 18,
-          }}
-          role="alert"
-        >
-          {errorMsg}
-        </div>
-      )}
+      <MovieQuickView
+        movie={selectedMovie}
+        favorite={selectedMovie ? isFavorite(selectedMovie) : false}
+        onToggleFavorite={toggleFavorite}
+        onClose={handleCloseQuickView}
+      />
     </div>
   );
 };

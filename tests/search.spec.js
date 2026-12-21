@@ -30,9 +30,13 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route('https://image.tmdb.org/**', (route) => route.abort());
   await page.clock.install();
+  const featuredLoaded = page.waitForResponse((res) =>
+    res.url().includes('/3/movie/1?')
+  );
   await page.goto(baseURL);
-  await expect(page.getByRole('heading', { name: '🔥 Tendencias de la Semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Inicio', exact: true }).first()).toBeVisible();
+  await featuredLoaded;
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60000));
 });
 
@@ -42,7 +46,7 @@ test('espera 300 ms desde el último cambio y busca solo el título final', asyn
     const url = new URL(request.url());
     if (url.pathname === '/3/search/movie') queries.push(url.searchParams.get('query'));
   });
-  const input = page.getByPlaceholder('Escribí una pelicula');
+  const input = page.getByPlaceholder('Escribí una película');
   await input.fill('Ali');
   await page.clock.runFor(299);
   expect(queries).toEqual([]);
@@ -55,7 +59,7 @@ test('espera 300 ms desde el último cambio y busca solo el título final', asyn
 });
 
 test('una respuesta tardía de Bat no reemplaza los resultados de Batman', async ({ page }) => {
-  const input = page.getByPlaceholder('Escribí una pelicula');
+  const input = page.getByPlaceholder('Escribí una película');
   const query = (request) => new URL(request.url()).searchParams.get('query');
   const isBat = (request) => query(request) === 'Bat';
   await page.route('**/3/search/movie?*', async (route) => {
@@ -103,14 +107,14 @@ for (const outcome of ['éxito', 'error']) {
           await route.fallback();
         }
       });
-      const input = page.getByPlaceholder('Escribí una pelicula');
+      const input = page.getByPlaceholder('Escribí una película');
       const started = page.waitForRequest((request) => new URL(request.url()).searchParams.get('query') === 'Bat');
       await input.fill('Bat');
       await input.press('Enter');
       await started;
       await input.fill(action === 'editar' ? 'Batman' : '');
       if (action === 'borrar') {
-        await expect(page.getByRole('heading', { name: '🔥 Tendencias de la Semana' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
         await input.fill('Nueva');
         const next = page.waitForRequest((request) => new URL(request.url()).searchParams.get('query') === 'Nueva');
         await input.press('Enter');
@@ -148,7 +152,7 @@ for (const submit of ['Enter', 'Buscar']) {
       const url = new URL(request.url());
       if (url.pathname === '/3/search/movie') queries.push(url.searchParams.get('query'));
     });
-    const input = page.getByPlaceholder('Escribí una pelicula');
+    const input = page.getByPlaceholder('Escribí una película');
     await input.fill('Matrix');
     if (submit === 'Enter') await input.press('Enter');
     else await page.getByRole('button', { name: 'Buscar', exact: true }).click();
@@ -164,14 +168,14 @@ test('al borrar el título sin filtros vuelve al inicio sin otra consulta', asyn
   page.on('request', (request) => {
     if (new URL(request.url()).hostname === 'api.themoviedb.org') requests.push(new URL(request.url()).pathname);
   });
-  const input = page.getByPlaceholder('Escribí una pelicula');
+  const input = page.getByPlaceholder('Escribí una película');
   await input.fill('Alien');
   await input.press('Enter');
   await expect(page.getByRole('heading', { name: 'Alien', exact: true })).toBeVisible();
   expect(requests).toHaveLength(1);
   await input.fill('   ');
   await page.clock.runFor(300);
-  await expect(page.getByRole('heading', { name: '🔥 Tendencias de la Semana' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Inicio', exact: true }).first()).toBeVisible();
   expect(requests).toHaveLength(1);
 });
@@ -182,9 +186,9 @@ test('enviar explícitamente sin título conserva la consulta de descubrimiento'
     const url = new URL(request.url());
     if (url.hostname === 'api.themoviedb.org') paths.push(url.pathname);
   });
-  await page.getByPlaceholder('Escribí una pelicula').press('Enter');
+  await page.getByPlaceholder('Escribí una película').press('Enter');
   await expect.poll(() => paths).toEqual(['/3/discover/movie']);
-  await expect(page.getByRole('button', { name: '🏠 Volver al Inicio' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Volver al Inicio' })).toBeVisible();
 });
 
 test('limpiar filtros no vuelve a buscar el título anterior después de editarlo', async ({ page }) => {
@@ -193,7 +197,7 @@ test('limpiar filtros no vuelve a buscar el título anterior después de editarl
     const url = new URL(request.url());
     if (url.pathname === '/3/search/movie') queries.push(url.searchParams.get('query'));
   });
-  const input = page.getByPlaceholder('Escribí una pelicula');
+  const input = page.getByPlaceholder('Escribí una película');
   await input.fill('Bat');
   await input.press('Enter');
   await expect(page.getByRole('heading', { name: 'Bat', exact: true })).toBeVisible();
@@ -274,11 +278,191 @@ test('la búsqueda por título respeta el filtro de año existente', async ({ pa
   await page.getByRole('button', { name: 'Mostrar Filtros' }).click();
   const year = page.locator('.filter-group').filter({ hasText: 'Año:' }).locator('select');
   await year.selectOption('2024');
-  const input = page.getByPlaceholder('Escribí una pelicula');
+  const input = page.getByPlaceholder('Escribí una película');
   await input.fill('Alien');
   await input.press('Enter');
   await expect(page.getByRole('heading', { name: 'Alien', exact: true })).toBeVisible();
   await year.selectOption('2023');
   await input.press('Enter');
   await expect(page.getByRole('heading', { name: 'Alien', exact: true })).toHaveCount(0);
+});
+
+test('la barra Función destacada muestra la #1 de Tendencias y abre su vista rápida', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
+    route.fulfill({
+      json: {
+        id: 1,
+        runtime: 134,
+        genres: [{ id: 878, name: 'Ciencia ficción' }, { id: 12, name: 'Aventura' }],
+      },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/credits?*', (route) =>
+    route.fulfill({ json: { cast: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+
+  await page.reload();
+  const bar = page.getByRole('complementary', { name: 'Función destacada' });
+  await expect(bar).toBeVisible();
+  await expect(bar.getByText('2 h 14 min')).toBeVisible();
+  await expect(bar.getByText('Ciencia ficción · Aventura')).toBeVisible();
+
+  await bar.getByRole('button', { name: 'Ver vista rápida' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('abre la vista rápida desde una tarjeta con metadatos y cierra con Esc o botón', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
+    route.fulfill({
+      json: {
+        id: 1,
+        runtime: 134,
+        tagline: 'En el espacio nadie oye tu grito',
+        genres: [{ id: 878, name: 'Ciencia ficción' }],
+      },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/credits?*', (route) =>
+    route.fulfill({ json: { cast: [{ id: 10, name: 'Sigourney Weaver' }] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/videos?*', (route) =>
+    route.fulfill({
+      json: { results: [{ type: 'Trailer', site: 'YouTube', key: 'abc123' }] },
+    })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/external_ids?*', (route) =>
+    route.fulfill({ json: { imdb_id: 'tt0078748' } })
+  );
+
+  await page.getByRole('button', { name: 'Ver detalles de Inicio' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('2 h 14 min')).toBeVisible();
+  await expect(dialog.getByText('Ciencia ficción')).toBeVisible();
+  await expect(dialog.getByText('Sigourney Weaver')).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Ver tráiler' })).toHaveAttribute(
+    'href',
+    'https://www.youtube.com/watch?v=abc123'
+  );
+  await expect(dialog.getByRole('link', { name: 'Ver en IMDb' })).toHaveAttribute(
+    'href',
+    'https://www.imdb.com/title/tt0078748'
+  );
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ver detalles de Inicio' }).first().click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cerrar vista rápida' }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('aborta o descarta detalles obsoletos si la película anterior responde tarde sin mostrar error', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/search/movie?*', (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          { id: 101, title: 'Primera', poster_path: '/p1.jpg', vote_average: 7.5, release_date: '2022-01-01' },
+          { id: 102, title: 'Segunda', poster_path: '/p2.jpg', vote_average: 8.5, release_date: '2024-01-01' },
+        ],
+      },
+    })
+  );
+
+  let releaseFirst;
+  const firstGate = new Promise((resolve) => { releaseFirst = resolve; });
+  await page.route('https://api.themoviedb.org/3/movie/101?*', async (route) => {
+    await firstGate;
+    await route.fulfill({ json: { id: 101, runtime: 90, genres: [{ id: 18, name: 'Drama viejo' }] } });
+  });
+  await page.route('https://api.themoviedb.org/3/movie/101/credits?*', async (route) => {
+    await firstGate;
+    await route.fulfill({ json: { cast: [{ id: 1, name: 'Elenco viejo' }] } });
+  });
+  await page.route('https://api.themoviedb.org/3/movie/101/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/101/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+
+  await page.route('https://api.themoviedb.org/3/movie/102?*', (route) =>
+    route.fulfill({ json: { id: 102, runtime: 120, genres: [{ id: 28, name: 'Acción actual' }] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/102/credits?*', (route) =>
+    route.fulfill({ json: { cast: [{ id: 2, name: 'Elenco actual' }] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/102/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/102/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+
+  const input = page.getByPlaceholder('Escribí una película');
+  await input.fill('Doble');
+  await input.press('Enter');
+
+  await page.getByRole('button', { name: 'Ver detalles de Primera' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Ver detalles de Segunda' }).click();
+  await expect(dialog.getByText('Acción actual')).toBeVisible();
+  await expect(dialog.getByText('Elenco actual')).toBeVisible();
+
+  releaseFirst();
+  await delay(100);
+  await expect(dialog.getByText('Acción actual')).toBeVisible();
+  await expect(dialog.getByText('Drama viejo')).toHaveCount(0);
+  await expect(dialog.getByText('Elenco viejo')).toHaveCount(0);
+  await expect(dialog.locator('.quick-view-error')).toHaveCount(0);
+});
+
+test('navega entre Explorar y Favoritos y sincroniza el favorito desde la vista rápida', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/movie/1?*', (route) =>
+    route.fulfill({ json: { id: 1, runtime: 120, genres: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/credits?*', (route) =>
+    route.fulfill({ json: { cast: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/videos?*', (route) =>
+    route.fulfill({ json: { results: [] } })
+  );
+  await page.route('https://api.themoviedb.org/3/movie/1/external_ids?*', (route) =>
+    route.fulfill({ json: {} })
+  );
+
+  await page.getByRole('button', { name: 'Ver detalles de Inicio' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Agregar a favoritos' }).click();
+  await expect(dialog.getByRole('button', { name: 'En favoritos' })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  const favNav = page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: /Favoritos/ });
+  await expect(favNav).toContainText('1');
+
+  await favNav.click();
+  await expect(page.getByRole('heading', { name: 'Tus Favoritos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inicio', exact: true })).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Quitar de favoritos' }).first().click();
+  await expect(page.getByText('Todavía no guardaste películas')).toBeVisible();
+  await expect(favNav).not.toContainText('1');
+
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Explorar' }).click();
+  await expect(page.getByRole('heading', { name: 'Tendencias de la Semana' })).toBeVisible();
 });
