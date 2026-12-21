@@ -44,14 +44,14 @@ CineRadar combines four distinct product strengths into one lightweight, account
 - Home catalog sections loaded from TMDB: trending, top rated, upcoming, and popular (filtered to entries with poster art).
 - Title search with 300 ms debounce, immediate submission on `Enter` or submit button, and generation-based stale-response/error invalidation.
 - Automatic combinable filters (year/decade, genre, rating threshold, sort order) and filter reset that preserves the active search query (returning to home only when both query and filters are empty).
-- Normalized local personal collection persisted under `localStorage` (`cineRadarCollection`, auto-migrating legacy `cineRadarFavorites`): *Favoritas*, *Quiero ver* (strictly reserved for unwatched/unrated movies), *Vistas*, *Mi puntuación* (1–10, automatically marking the movie watched and removing it from *Quiero ver*), and custom lists (such as *Para rever* for rewatches).
-- Unified native `<dialog>` Quick View over the catalog with **Ver ficha completa** navigation, inline collection controls (*Quiero ver*, *Vista*, *Mi puntuación 1–10*, and custom lists), dual-language YouTube trailer selection (**Tráiler original** and **Tráiler español latino**, excluding `es-ES`), and IMDb link.
-- Full movie detail route (`/pelicula/:id` via native History API + `public/_redirects` SPA fallback) in the **Mesa de Tres Zonas** layout: full metadata, vote count, runtime, director/writers, expanded cast, inline collection controls, dual-language trailers, **Dónde verla** via TMDB `watch/providers` (`AR` default + country selector persisted in `localStorage`, JustWatch attribution), and navigable **Recomendadas** row.
-- **Mi colección** view (**Mesa de Colección + Riel de Listas**) with accessible keyboard tabs (`Quiero ver`, `Vistas`, `Favoritas`), personal average readout, sorting (including *Mi puntuación*), and inline custom list management.
-- 27 Playwright tests in `tests/search.spec.js` covering search debounce, stale-response invalidation, automatic filter flows, Featured Program Bar, Quick View, dual-language trailers, `/pelicula/:id` routing, deep-link safety, watch provider country switching, legacy favorites migration, rating/watchlist invariants, custom lists, and keyboard tab navigation (must remain passing).
+- Normalized local personal collection persisted under `localStorage` (`cineRadarCollection`, auto-migrating legacy `cineRadarFavorites`): *Favoritas*, *Quiero ver* (strictly reserved for unwatched/unrated movies), *Vistas*, *Mi puntuación* (1–10, automatically marking the movie watched and removing it from *Quiero ver*), custom lists (such as *Para rever* for rewatches), debounced personal movie notes (up to 500 characters), and JSON backup export/import (Merge default + Replace option).
+- Unified native `<dialog>` Quick View over the catalog with **Ver ficha completa** navigation, inline collection controls (*Quiero ver*, *Vista*, *Mi puntuación 1–10*, personal notes, and custom lists), dual-language YouTube trailer selection (**Tráiler original** and **Tráiler español latino**, excluding `es-ES`), and IMDb link.
+- Full movie detail route (`/pelicula/:id` via React Router v7 alongside `/`, `/coleccion`, URL search/filter query params, and `public/_redirects` SPA fallback) in the **Mesa de Tres Zonas** layout: full metadata, vote count, runtime, director/writers, expanded cast, inline collection controls, dual-language trailers, **Dónde verla** via TMDB `watch/providers` (`AR` default + country selector persisted in `localStorage`, JustWatch attribution), and navigable **Recomendadas** row.
+- **Mi colección** view (**Mesa de Colección + Riel de Listas**) with accessible keyboard tabs (`Quiero ver`, `Vistas`, `Favoritas`), personal average readout, sorting (including *Mi puntuación*), inline custom list management, and JSON backup export/import.
+- 33 Playwright tests in `tests/search.spec.js` covering search debounce, stale-response invalidation, automatic filter flows, Featured Program Bar, Quick View, dual-language trailers, React Router v7 URL sync and `/pelicula/:id` deep-link safety, watch provider country switching, legacy favorites migration, rating/watchlist invariants, custom lists, personal notes auto-save, JSON backup import/export, and keyboard tab navigation (must remain passing).
 
 ### Confirmed product direction (not yet implemented)
-- Further personal-collection enhancements if desired (e.g., export/import backup or notes per movie).
+- Personal movie notes and JSON backup export/import are now shipped; any further scope follows the explicitly open decisions below.
 
 ### Explicitly open decisions
 - External API integrations beyond TMDB — **OMDb** (external ratings/metadata), **Trakt** (history/lists), **Watchmode** (streaming availability), **YouTube Data API** (trailers), and **Wikidata** (entity relationships) — to be evaluated by concrete portfolio value before approving any integration.
@@ -65,7 +65,7 @@ CineRadar combines four distinct product strengths into one lightweight, account
 
 ## Evidence on Hand
 
-- Real movie catalog, posters, release dates, vote averages, overviews, genres, cast, YouTube trailer keys, and IMDb IDs fetched live from TMDB (`src/MovieApp.jsx`, `src/tmdb-helpers.js`).
+- Real movie catalog, posters, release dates, vote averages, overviews, genres, cast, YouTube trailer keys, and IMDb IDs fetched live from TMDB (`src/services/tmdb.js`, `src/features/{catalog,movie-detail,collection}/`).
 - Automated behavioral test suite in `tests/search.spec.js`.
 - **Absences that must not be fabricated**: No user accounts, no community reviews or editorial scores of our own, no invented usage statistics or testimonials, and no streaming availability beyond what TMDB `watch/providers` reports for the selected country.
 

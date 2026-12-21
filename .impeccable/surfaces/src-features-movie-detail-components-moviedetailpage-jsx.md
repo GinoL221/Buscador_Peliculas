@@ -1,15 +1,15 @@
 ---
 version: 1
-slug: "src-components-moviedetailpage-jsx"
-primary_target: "src/components/MovieDetailPage.jsx"
-related_targets: ["src/MovieApp.jsx","src/MovieApp.css"]
+slug: "src-features-movie-detail-components-moviedetailpage-jsx"
+primary_target: "src/features/movie-detail/components/MovieDetailPage.jsx"
+related_targets: ["src/app/App.jsx","src/features/movie-detail/movie-detail.css","src/app/styles/layout.css"]
 ---
 
 # Surface Brief: Movie Detail Page (`/pelicula/:id`)
 
 ## Scope and Mode
-- Primary target: `src/components/MovieDetailPage.jsx`
-- Related targets: `src/MovieApp.jsx`, `src/MovieApp.css`
+- Primary target: `src/features/movie-detail/components/MovieDetailPage.jsx`
+- Related targets: `src/app/App.jsx`, `src/features/movie-detail/movie-detail.css`, `src/app/styles/layout.css`
 - Route: `/pelicula/:id` (native History API with `public/_redirects` SPA fallback)
 - Visitor mode: `operate`
 - Build path: `code`

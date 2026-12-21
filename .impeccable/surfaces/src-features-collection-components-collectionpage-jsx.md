@@ -1,15 +1,15 @@
 ---
 version: 1
-slug: "src-components-collectionpage-jsx"
-primary_target: "src/components/CollectionPage.jsx"
-related_targets: ["src/components/CollectionControls.jsx","src/MovieApp.jsx","src/MovieApp.css"]
+slug: "src-features-collection-components-collectionpage-jsx"
+primary_target: "src/features/collection/components/CollectionPage.jsx"
+related_targets: ["src/features/collection/components/CollectionControls.jsx","src/app/App.jsx","src/features/collection/collection.css","src/app/styles/layout.css"]
 ---
 
 # Surface Brief: Personal Collection (`Mi colección`)
 
 ## Scope and Mode
-- Primary target: `src/components/CollectionPage.jsx`
-- Related targets: `src/components/CollectionControls.jsx`, `src/MovieApp.jsx`, `src/MovieApp.css`
+- Primary target: `src/features/collection/components/CollectionPage.jsx`
+- Related targets: `src/features/collection/components/CollectionControls.jsx`, `src/app/App.jsx`, `src/features/collection/collection.css`, `src/app/styles/layout.css`
 - Visitor mode: `operate`
 - Build path: `code`
 

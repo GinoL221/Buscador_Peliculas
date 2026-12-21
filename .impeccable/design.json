@@ -452,7 +452,7 @@
       "Do keep every surface on the warm oxblood-plum ladder (`#140d11`, `#1a1116`, `#21141b`, `#2c1b24`, `#33202a`) with hairline borders instead of drop shadows outside the modal overlay.",
       "Do restrict Marquee Gold (`#e8a849`) to primary actions, ratings, active selection/focus borders, brand mark, and scroll controls so its visual signal stays crisp.",
       "Do apply `font-variant-numeric: tabular-nums` to all scores, years, runtimes, counts, and numeric badges.",
-      "Do render shared inline SVG icons from `src/components/Icons.jsx` at a uniform `1.75px` stroke weight with `aria-hidden=\"true\"` when paired with accessible text or labels.",
+      "Do render shared inline SVG icons from `src/shared/components/Icons.jsx` at a uniform `1.75px` stroke weight with `aria-hidden=\"true\"` when paired with accessible text or labels.",
       "Do keep metadata loading states, empty states, and error banners in place using matching skeleton geometry so rows and the Quick View never jump during TMDB fetches.",
       "Do wrap non-essential animations (card lift, shimmer sweep, modal transform) in `@media (prefers-reduced-motion: no-preference)`.",
       "Do write all UI labels, accessible names, empty states, and errors in neutral/natural Spanish matching the shipped catalog."

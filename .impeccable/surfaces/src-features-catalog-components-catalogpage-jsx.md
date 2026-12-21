@@ -1,8 +1,8 @@
 ---
 version: 1
-slug: "src-movieapp-jsx"
-primary_target: "src/MovieApp.jsx"
-related_targets: ["src/MovieApp.css","src/index.css","index.html"]
+slug: "src-features-catalog-components-catalogpage-jsx"
+primary_target: "src/features/catalog/components/CatalogPage.jsx"
+related_targets: ["src/app/App.jsx","src/features/movie-detail/components/MovieQuickView.jsx","src/features/catalog/catalog.css","src/app/styles/layout.css","src/index.css","index.html"]
 ---
 
 # CineRadar — Main Catalog & Quick View

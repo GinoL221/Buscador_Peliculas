@@ -14,7 +14,7 @@ Client-side React 18 + Vite 6 movie discovery app powered by the TMDB v3 REST AP
 | Shared | `src/shared/` (`components/Icons`, `components/Navbar`, `hooks/useDocumentMeta`, `utils/format`, `utils/routing`) |
 | Features | `src/features/catalog/` (`CatalogPage`, `FilterBar`, `MovieRow`, `MovieCard`, `FeaturedProgramBar`, `useHomeCatalog`, `useCatalogSearch`, `catalogFilters`, `catalog.css`), `src/features/movie-detail/` (`MovieDetailPage`, `MovieDetailSkeleton`, `MovieCastSection`, `WatchProvidersPanel`, `MovieQuickView`, `useMovieDetails`, `normalizeMovieDetail`, `dialogTopLayer`, `trailers`, `movie-detail.css`), `src/features/collection/` (`CollectionPage`, `CollectionControls`, `useCollection`, `collectionStore`, `collection.css`) |
 | Hosting & Tests | `public/_redirects` (SPA fallback for `/coleccion` and `/pelicula/:id`), `tests/search.spec.js` |
-| Product & Design | `PRODUCT.md`, `DESIGN.md`, `.impeccable/design.json`, `.impeccable/surfaces/*.md` |
+| Product & Design | `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json`, `.impeccable/design.json`, `.impeccable/design-full.md`, `.impeccable/surfaces/*.md` |
 
 ## Verified Commands
 
@@ -32,7 +32,7 @@ Client-side React 18 + Vite 6 movie discovery app powered by the TMDB v3 REST AP
 - Default **code identifiers, comments, commit messages, and repository docs** to **English**.
 
 ### Design System
-- Follow `DESIGN.md` (**Cinema Program Slate**) and `PRODUCT.md`: warm oxblood-plum surface ladder (`#140d11`–`#33202a`), single Marquee Gold accent (`#e8a849`), `Source Sans 3`, `tabular-nums` on numbers, and uniform `1.75px` inline SVGs from `src/components/Icons.jsx` (no emojis).
+- Follow `DESIGN.md` (**Cinema Program Slate**) and `PRODUCT.md`: warm oxblood-plum surface ladder (`#140d11`–`#33202a`), single Marquee Gold accent (`#e8a849`), `Source Sans 3`, `tabular-nums` on numbers, and uniform `1.75px` inline SVGs from `src/shared/components/Icons.jsx` (no emojis).
 - Keep catalog surfaces flat (drop shadow reserved strictly for the Quick View `<dialog>`) and avoid eyebrow/kicker labels above page headings.
 
 ### Behavioral & API Invariants
