@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   createCustomList,
   deleteCustomList,
@@ -23,64 +23,98 @@ export function useCollection() {
   const collectionRef = useRef(collection);
   collectionRef.current = collection;
 
-  useEffect(() => {
-    saveCollection(collection);
-  }, [collection]);
-
-  const toggleFavorite = useCallback((movie) => {
-    setCollection((prev) => toggleFavoriteInCollection(prev, movie));
+  const commitCollection = useCallback((nextState) => {
+    if (nextState === collectionRef.current) return nextState;
+    collectionRef.current = nextState;
+    saveCollection(nextState);
+    setCollection(nextState);
+    return nextState;
   }, []);
 
-  const toggleWatchlist = useCallback((movie) => {
-    setCollection((prev) => toggleWatchlistInCollection(prev, movie));
-  }, []);
+  const applyUpdate = useCallback(
+    (updater) => commitCollection(updater(collectionRef.current)),
+    [commitCollection]
+  );
 
-  const toggleWatched = useCallback((movie) => {
-    setCollection((prev) => toggleWatchedInCollection(prev, movie));
-  }, []);
+  const toggleFavorite = useCallback(
+    (movie) => {
+      applyUpdate((prev) => toggleFavoriteInCollection(prev, movie));
+    },
+    [applyUpdate]
+  );
 
-  const rateMovie = useCallback((movie, rating) => {
-    setCollection((prev) => setMovieRating(prev, movie, rating));
-  }, []);
+  const toggleWatchlist = useCallback(
+    (movie) => {
+      applyUpdate((prev) => toggleWatchlistInCollection(prev, movie));
+    },
+    [applyUpdate]
+  );
 
-  const setNote = useCallback((movie, note) => {
-    setCollection((prev) => setMovieNote(prev, movie, note));
-  }, []);
+  const toggleWatched = useCallback(
+    (movie) => {
+      applyUpdate((prev) => toggleWatchedInCollection(prev, movie));
+    },
+    [applyUpdate]
+  );
+
+  const rateMovie = useCallback(
+    (movie, rating) => {
+      applyUpdate((prev) => setMovieRating(prev, movie, rating));
+    },
+    [applyUpdate]
+  );
+
+  const setNote = useCallback(
+    (movie, note) => {
+      applyUpdate((prev) => setMovieNote(prev, movie, note));
+    },
+    [applyUpdate]
+  );
 
   const exportBackup = useCallback(
     () => exportCollectionBackup(collectionRef.current),
     []
   );
 
-  const importBackup = useCallback((rawInput, options) => {
-    const result = importCollectionBackup(collectionRef.current, rawInput, options);
-    if (!result.error) {
-      collectionRef.current = result.state;
-      setCollection(result.state);
-    }
-    return { error: result.error, summary: result.summary };
-  }, []);
+  const importBackup = useCallback(
+    (rawInput, options) => {
+      const result = importCollectionBackup(collectionRef.current, rawInput, options);
+      if (!result.error) {
+        commitCollection(result.state);
+      }
+      return { error: result.error, summary: result.summary };
+    },
+    [commitCollection]
+  );
 
-  const createList = useCallback((name, movieToAdd = null) => {
-    const created = createCustomList(collectionRef.current, name);
-    if (created.error || !created.list) {
-      return { list: null, error: created.error };
-    }
-    const nextState = movieToAdd
-      ? toggleMovieInCollectionList(created.state, created.list.id, movieToAdd)
-      : created.state;
-    collectionRef.current = nextState;
-    setCollection(nextState);
-    return { list: created.list, error: "" };
-  }, []);
+  const createList = useCallback(
+    (name, movieToAdd = null) => {
+      const created = createCustomList(collectionRef.current, name);
+      if (created.error || !created.list) {
+        return { list: null, error: created.error };
+      }
+      const nextState = movieToAdd
+        ? toggleMovieInCollectionList(created.state, created.list.id, movieToAdd)
+        : created.state;
+      commitCollection(nextState);
+      return { list: created.list, error: "" };
+    },
+    [commitCollection]
+  );
 
-  const deleteList = useCallback((listId) => {
-    setCollection((prev) => deleteCustomList(prev, listId));
-  }, []);
+  const deleteList = useCallback(
+    (listId) => {
+      applyUpdate((prev) => deleteCustomList(prev, listId));
+    },
+    [applyUpdate]
+  );
 
-  const toggleMovieInList = useCallback((listId, movie) => {
-    setCollection((prev) => toggleMovieInCollectionList(prev, listId, movie));
-  }, []);
+  const toggleMovieInList = useCallback(
+    (listId, movie) => {
+      applyUpdate((prev) => toggleMovieInCollectionList(prev, listId, movie));
+    },
+    [applyUpdate]
+  );
 
   const isFavorite = useCallback(
     (movie) => Boolean(movie && getMovieEntry(collection, movie.id).favorite),

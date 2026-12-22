@@ -1,13 +1,13 @@
 # AGENTS.md — CineRadar
 
-Client-side React 18 + Vite 6 movie discovery app powered by the TMDB v3 REST API and deployed statically on Netlify (no custom backend or user accounts; local state persists in `localStorage`).
+Client-side React 19 + Vite 6 movie discovery app powered by the TMDB v3 REST API and deployed statically on Netlify (no custom backend or user accounts; local state persists in `localStorage`).
 
 ## Stack & Repository Map
 
 | Area | Details |
 |------|---------|
-| Runtime | React `18.3.1`, React Router `7.18.7`, Vite `6.0.5` (`@vitejs/plugin-react-swc`), plain CSS |
-| Quality & Tests | ESLint `9.17.0`, Playwright `1.66.0` |
+| Runtime | React `19.3.1`, React Router `8.5.4`, Vite `6.4.6` (`@vitejs/plugin-react-swc`), plain CSS |
+| Quality & Tests | ESLint `9.39.5`, Playwright `1.66.0` |
 | Package Manager | `npm` (`package-lock.json`) |
 | Entry & Shell | `index.html`, `src/main.jsx`, `src/index.css`, `src/app/App.jsx`, `src/app/styles/layout.css` |
 | API Service | `src/services/tmdb.js` (unified TMDB v3 REST client with `AbortSignal` support) |
@@ -37,7 +37,7 @@ Client-side React 18 + Vite 6 movie discovery app powered by the TMDB v3 REST AP
 
 ### Behavioral & API Invariants
 - **Search & filters**: `300 ms` debounce on title input, immediate submit on `Enter`/`Buscar`, generation-based invalidation of stale responses/errors, clearing filters keeps the active query, and Home featured metadata stays cached when returning from search.
-- **Routing (`/`, `/coleccion`, `/pelicula/:id`)**: React Router v7 (`BrowserRouter`, `Routes`, `NavLink`, `Link`) backed by `public/_redirects`. Search and filter state syncs with URL query params (`q`, `genre`, `year`, `rating`, `sort`, `discover=1`) while keeping draft input local during the 300 ms debounce. Detail views must be self-sufficient on direct deep links, restore catalog scroll on back navigation, and invalid/unknown paths redirect safely to `/`.
+- **Routing (`/`, `/coleccion`, `/pelicula/:id`)**: React Router v8 (`BrowserRouter`, `Routes`, `NavLink`, `Link`) backed by `public/_redirects`. Search and filter state syncs with URL query params (`q`, `genre`, `year`, `rating`, `sort`, `discover=1`) while keeping draft input local during the 300 ms debounce. Detail views must be self-sufficient on direct deep links, restore catalog scroll on back navigation, and invalid/unknown paths redirect safely to `/`.
 - **Dual-language trailers** (`src/services/tmdb.js`, `src/features/movie-detail/utils/trailers.js`): Explicitly request `es-MX,es-AR` in `include_video_language` (bare `es` in TMDB v3 only returns `es-ES`). Exclude `es-ES` from the LATAM button, prefer dubbed over subtitled titles, and deduplicate identical keys.
 - **Collection domain rule**: *Quiero ver* is strictly for unwatched movies; marking a movie as *Vista* removes it from *Quiero ver* (rewatches belong in custom lists).
 - **Live API check**: When changing TMDB endpoints or query parameters, verify the real API contract live in addition to mocked Playwright tests.

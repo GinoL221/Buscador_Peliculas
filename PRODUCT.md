@@ -33,7 +33,7 @@ CineRadar combines four distinct product strengths into one lightweight, account
 
 ## Operating Context
 
-- Client-side React 18 + Vite 6 single-page web application, deployed statically (Netlify) and run locally via Vite.
+- Client-side React 19 + Vite 6 single-page web application, deployed statically (Netlify) and run locally via Vite.
 - No custom backend, authentication, or user accounts for now; personal data is persisted locally in `localStorage`.
 - UI language is **Spanish**.
 - Catalog data comes from the TMDB v3 REST API (`VITE_TMDB_API_KEY`).
@@ -46,9 +46,9 @@ CineRadar combines four distinct product strengths into one lightweight, account
 - Automatic combinable filters (year/decade, genre, rating threshold, sort order) and filter reset that preserves the active search query (returning to home only when both query and filters are empty).
 - Normalized local personal collection persisted under `localStorage` (`cineRadarCollection`, auto-migrating legacy `cineRadarFavorites`): *Favoritas*, *Quiero ver* (strictly reserved for unwatched/unrated movies), *Vistas*, *Mi puntuación* (1–10, automatically marking the movie watched and removing it from *Quiero ver*), custom lists (such as *Para rever* for rewatches), debounced personal movie notes (up to 500 characters), and JSON backup export/import (Merge default + Replace option).
 - Unified native `<dialog>` Quick View over the catalog with **Ver ficha completa** navigation, inline collection controls (*Quiero ver*, *Vista*, *Mi puntuación 1–10*, personal notes, and custom lists), dual-language YouTube trailer selection (**Tráiler original** and **Tráiler español latino**, excluding `es-ES`), and IMDb link.
-- Full movie detail route (`/pelicula/:id` via React Router v7 alongside `/`, `/coleccion`, URL search/filter query params, and `public/_redirects` SPA fallback) in the **Mesa de Tres Zonas** layout: full metadata, vote count, runtime, director/writers, expanded cast, inline collection controls, dual-language trailers, **Dónde verla** via TMDB `watch/providers` (`AR` default + country selector persisted in `localStorage`, JustWatch attribution), and navigable **Recomendadas** row.
+- Full movie detail route (`/pelicula/:id` via React Router v8 alongside `/`, `/coleccion`, URL search/filter query params, and `public/_redirects` SPA fallback) in the **Mesa de Tres Zonas** layout: full metadata, vote count, runtime, director/writers, expanded cast, inline collection controls, dual-language trailers, **Dónde verla** via TMDB `watch/providers` (`AR` default + country selector persisted in `localStorage`, JustWatch attribution), and navigable **Recomendadas** row.
 - **Mi colección** view (**Mesa de Colección + Riel de Listas**) with accessible keyboard tabs (`Quiero ver`, `Vistas`, `Favoritas`), personal average readout, sorting (including *Mi puntuación*), inline custom list management, and JSON backup export/import.
-- 33 Playwright tests in `tests/search.spec.js` covering search debounce, stale-response invalidation, automatic filter flows, Featured Program Bar, Quick View, dual-language trailers, React Router v7 URL sync and `/pelicula/:id` deep-link safety, watch provider country switching, legacy favorites migration, rating/watchlist invariants, custom lists, personal notes auto-save, JSON backup import/export, and keyboard tab navigation (must remain passing).
+- 33 Playwright tests in `tests/search.spec.js` covering search debounce, stale-response invalidation, automatic filter flows, Featured Program Bar, Quick View, dual-language trailers, React Router v8 URL sync and `/pelicula/:id` deep-link safety, watch provider country switching, legacy favorites migration, rating/watchlist invariants, custom lists, personal notes auto-save, JSON backup import/export, and keyboard tab navigation (must remain passing).
 
 ### Confirmed product direction (not yet implemented)
 - Personal movie notes and JSON backup export/import are now shipped; any further scope follows the explicitly open decisions below.

@@ -191,7 +191,10 @@ export function loadCollection() {
     const legacy = localStorage.getItem(LEGACY_FAVORITES_KEY);
     if (legacy) {
       const migrated = migrateLegacyFavorites(legacy);
-      if (migrated) return migrated;
+      if (migrated) {
+        saveCollection(migrated);
+        return migrated;
+      }
     }
   } catch {
     // Ignore malformed legacy data.
