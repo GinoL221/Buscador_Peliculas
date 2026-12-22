@@ -51,11 +51,15 @@ CineRadar combines four distinct product strengths into one lightweight, account
 - 33 Playwright tests in `tests/search.spec.js` covering search debounce, stale-response invalidation, automatic filter flows, Featured Program Bar, Quick View, dual-language trailers, React Router v8 URL sync and `/pelicula/:id` deep-link safety, watch provider country switching, legacy favorites migration, rating/watchlist invariants, custom lists, personal notes auto-save, JSON backup import/export, and keyboard tab navigation (must remain passing).
 
 ### Confirmed product direction (not yet implemented)
-- Personal movie notes and JSON backup export/import are now shipped; any further scope follows the explicitly open decisions below.
+- Core portfolio scope is complete for all four user questions (including personal notes and JSON backup). No additional external integrations are planned.
 
-### Explicitly open decisions
-- External API integrations beyond TMDB — **OMDb** (external ratings/metadata), **Trakt** (history/lists), **Watchmode** (streaming availability), **YouTube Data API** (trailers), and **Wikidata** (entity relationships) — to be evaluated by concrete portfolio value before approving any integration.
-- Whether to supplement TMDB `watch/providers` with an external streaming availability provider later.
+### Explicitly resolved scope decisions
+- **External API integrations beyond TMDB — declined**: Evaluated **OMDb**, **Trakt**, **Watchmode**, **YouTube Data API**, and **Wikidata** and explicitly closed all five to avoid scope bloat, extra client-side API keys, and restrictive quotas while staying single-source on TMDB v3:
+  - **Trakt**: requires OAuth and user accounts, conflicting with the account-free client-only architecture.
+  - **Watchmode** and **YouTube Data API**: redundant with TMDB `watch/providers` and TMDB dual-language trailer selection, with tight free-tier quotas.
+  - **Wikidata**: high SPARQL query/maintenance complexity relative to user value for CineRadar's four core questions.
+  - **OMDb**: marginal value beyond TMDB scores and direct IMDb links compared to exposing a second client-side API key under a 1,000 req/day free limit.
+- **Streaming availability**: stays anchored exclusively on TMDB `watch/providers` (JustWatch attribution) without supplementing with another provider.
 
 ## Brand Commitments
 
