@@ -649,6 +649,7 @@
 
 .collection-backup-select {
   width: 100%;
+  padding-inline: 12px 18px;
 }
 
 .collection-backup-actions {
