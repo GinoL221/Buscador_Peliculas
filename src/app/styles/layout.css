@@ -407,6 +407,33 @@
   max-width: 38ch;
 }
 
+.error-boundary-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background-color: var(--bg-canvas);
+}
+
+.error-boundary-card {
+  margin: 0;
+}
+
+.error-boundary-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.error-boundary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
 .status-banner {
   padding: 20px 24px;
   border-radius: var(--radius-md);
